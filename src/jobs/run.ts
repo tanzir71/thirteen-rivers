@@ -20,7 +20,7 @@ export function newRun(o:Start) {
     recent: { stretches: [] as string[], types: [] as string[], sites: [] as number[] }, job: null as Job|null,lent:undefined as {back:BoatKey}|undefined, stage: 0, stageProgress: 0, clockS: 0, jobClockS: 0,
     pose: null as Boat|null,          // {x, z, heading, speed} written by the game at each save
     safePose: null as Boat|null,      // last quiet spot on deep water: resume here if the pose was under fire or in a storm
-    stats: { jobs: 0, home: 0, metres: 0, nearMisses: 0, boatsLost: 0, stalled: 0, failed: 0 }, track: [] as number[][], over: null as {siteId:number}|null, visited:[o.siteId], startSite:o.siteId,cans:0,lamp:false,unsafe:false,waterAboard:0,
+    stats: { jobs: 0, home: 0, metres: 0, nearMisses: 0, boatsLost: 0, stalled: 0, failed: 0 }, track: [] as number[][], over: null as {siteId:number}|null, visited:[o.siteId], startSite:o.siteId,cans:0,lamp:false,unsafe:false,waterAboard:0,patrolPenalty:false,ammoDock:-1,
   };
 }
 
@@ -70,4 +70,3 @@ export const summary = (run:Run, endedAt = '', when = 0) => ({ id: `${run.seed}:
 const thin = (t:number[][], n:number) => (t.length <= n ? t : Array.from({ length: n }, (_, i) => t[Math.round(i * (t.length - 1) / (n - 1))]));
 export const canDrive = (run:Run, id:BoatKey) => BOATS[id].unlock <= run.jobIndex || run.owned.includes(id);
 export {makeOffers as offersFor} from './generator'
-

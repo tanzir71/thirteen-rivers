@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {World,nearest,clamp,hash} from '../world/world'
 import {CAMERA} from '../tuning'
+import {Combat} from '../sim/combat'
+import {drawCombat} from './combat'
 import {Run} from '../jobs/run'
 import {Site} from '../jobs/world'
 import {stage} from '../jobs/stages'
@@ -104,7 +106,7 @@ export class View{
  const a=x-this.cx,b=z-this.cz
  return Math.abs(a-b)*.707<this.view*this.aspect/2+pad&&Math.abs(a+b)*.408<this.view/2+pad
  }
- draw(b:Boat,traffic:Traffic,run:Run,dock:Site,alpha:number,t:number,dt:number){
+ draw(b:Boat,traffic:Traffic,fight:Combat,run:Run,dock:Site,alpha:number,t:number,dt:number){
  const x=b.px+(b.x-b.px)*alpha,z=b.pz+(b.z-b.pz)*alpha,yaw=b.prevYaw+(b.yaw-b.prevYaw)*alpha
  U.uTime.value=t
  this.camera(x,z,b,dt);this.ground(x,z)
@@ -146,6 +148,6 @@ export class View{
  this.wake.scale.set(3+speed*.65,1,len)
  this.wake.rotation.y=yaw+Math.atan2(b.slip,speed)*.35
  this.wake.position.set(x-Math.sin(yaw)*(len/2+3),.12,z-Math.cos(yaw)*(len/2+3))
- batch.end();this.renderer.render(this.scene,this.cam)
+ drawCombat(batch,b,fight,run,t);batch.end();this.renderer.render(this.scene,this.cam)
  }
 }

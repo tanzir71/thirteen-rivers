@@ -1,4 +1,5 @@
 import {panelCss,bangla,C,bar,icon} from './pixel'
+import {aim} from '../sim/combat'
 import {Traffic} from '../sim/traffic'
 import {Run} from '../jobs/run'
 import {Boat,controls} from '../sim/boat'
@@ -87,6 +88,10 @@ export function poll(){
  const hit=(...codes:string[])=>Number(codes.some(k=>down.has(k)))
  controls.turn=steer||hit('KeyD','ArrowRight')-hit('KeyA','ArrowLeft')||(game&&Math.abs(game.axes[0])>.12?game.axes[0]:0)
  controls.throttle=gas||hit('KeyW','ArrowUp')-hit('KeyS','ArrowDown')||((game?.buttons[7]?.value||0)-(game?.buttons[6]?.value||0))
+ controls.fire=down.has('KeyF')||aim.touch||aim.mouse||!!game?.buttons[5]?.pressed
+ const ax=game?.axes[2]||0,az=game?.axes[3]||0
+ aim.manual=aim.mouse||Math.hypot(ax,az)>.3
+ if(aim.manual&&!aim.mouse)aim.yaw=Math.atan2(ax+az*1.732,-ax+az*1.732)
  controls.use=using||down.has('KeyE')||!!game?.buttons[2]?.pressed
  controls.brake=hold||down.has('Space')||!!game?.buttons[0]?.pressed
  if(controls.throttle<0||controls.brake)controls.cruise=false

@@ -7,6 +7,9 @@ import {buy,openCan,consume,night,hour} from './sim/needs'
 import {port,shop,chart,toggleMap,updateShop,Need,board,navigation} from './ui/port'
 import {distance} from './world/world'
 import {LIFE,LIMITS,SEASONS} from './tuning'
+import {Combat,aim} from './sim/combat'
+import {COMBAT} from './tuning'
+const fight=new Combat()
 import {Timer} from 'three'
 import {World,nearest,places} from './world/world'
 import {boat,controls,drive} from './sim/boat'
@@ -27,7 +30,7 @@ function plot(){
 }
 function renderHUD(){
  updateHUD(b,world,run,traffic)
- navigation(run,b,nearestDock(atlas,b),guide,traffic.fouled)
+ navigation(run,b,nearestDock(atlas,b),guide,traffic.fouled,fight)
 }
 const world=new World(),saves=makeSaves()
 let view:View,run:Run,b=boat(0,0),traffic=new Traffic(),active=false,busy=false
@@ -49,7 +52,7 @@ function pause(){
  store.now()
  sheet('Paused',`<div class="row g12"><img class="px" src="./img/boat_c_${b.key}.png"><span class="t-title">${run.score} points · ${run.boatsLeft} boats</span></div>`+
  row(btn('play','Resume','mustard','play')+btn('home','Save and quit'))+row(btn('chart','Chart')+btn('lamp',run.lamp?'Lamp off':'Lamp on')+(run.cans?btn('useCan','Use can'):''))+
- row(btn('export','Export')+btn('stop','End run')+(run.job?btn('drop','Drop job'):'')))
+ row(btn('gunfire',run.gunfire==='on'?'Border gunfire · On':'Searchlight only'))+row(btn('export','Export')+btn('stop','End run')+(run.job?btn('drop','Drop job'):'')))
 }
 function historyList(){
  sheet('Past runs',saves.runs().map((r,i)=>btn('past-'+i,r.score+' · '+r.km+' km · '+r.seed)).join('')+
@@ -84,7 +87,7 @@ async function move(x:number,z:number,resume=false){
  if(resume&&run.pose)Object.assign(b,run.unsafe&&run.safePose?run.safePose:run.pose)
  view??=new View(world)
  await view.reset(b,run.majhi)
- traffic=new Traffic();lastSafe=run.clockS
+ traffic=new Traffic();fight.reset();lastSafe=run.clockS
  if(!run.track.length)run.track.push([b.x,b.z])
  active=true;busy=false;play();store.now()
  }catch(e){
@@ -122,6 +125,8 @@ function action(a:string){
  if(a==='home')home()
  if(a==='pause')pause()
  if(a==='dock')port(run,atlas.sites[run.siteId])
+ if(a==='ammo'){run.aboard.rounds+=COMBAT.ammo;run.ammoDock=run.siteId;store.now();action('dock')}
+ if(a==='gunfire'){run.gunfire=run.gunfire==='on'?'searchlight':'on';fight.reset();pause()}
  if(a==='lamp'){run.lamp=!run.lamp;play()}
  if(a==='useCan'){openCan(run);play()}
  if(a==='drop'){act.fail(run,run.siteId);void move(b.x,b.z)}
@@ -148,7 +153,7 @@ function action(a:string){
  }
  if(a.startsWith('take-')){
  const j=offers[Number(a.slice(5))]
- act.take(run,j);run.needs.fuel=1;run.cans=Math.max(run.cans,j.cans)
+ act.take(run,j);run.patrolPenalty=false;run.needs.fuel=1;run.cans=Math.max(run.cans,j.cans)
  destination=undefined
  if(run.boat!==b.key)void move(b.x,b.z)
  else{play();store.now()}
@@ -176,7 +181,18 @@ function action(a:string){
  };input.click()
  }
 }
+el('fire').onpointerdown=e=>{el('fire').setPointerCapture(e.pointerId);aim.touch=true}
+el('fire').onlostpointercapture=()=>aim.touch=false
+function aimMouse(e:PointerEvent){
+ if(!view)return
+ const x=(e.clientX-innerWidth/2)*view.view/innerHeight,z=(e.clientY-innerHeight/2)*view.view/innerHeight
+ aim.yaw=Math.atan2(view.cx-b.x+.707*x+1.225*z,view.cz-b.z-.707*x+1.225*z)
+}
+addEventListener('pointermove',e=>{if(aim.mouse)aimMouse(e)})
+addEventListener('pointerup',()=>aim.mouse=false)
+addEventListener('blur',()=>{aim.touch=aim.mouse=false})
 document.addEventListener('pointerdown',e=>{
+ if(e.target instanceof HTMLCanvasElement&&e.pointerType==='mouse'&&!hud.hidden&&e.button===0){aim.mouse=true;aimMouse(e)}
  const node=(e.target as Element).closest<HTMLElement>('[data-fill]')
  if(node){node.setPointerCapture(e.pointerId);filling=node.dataset.fill as Need}
 })
@@ -204,6 +220,9 @@ function step(){
  if(!controls.use)used=false
  traffic.tick(b,world,run,controls.use)
  const s=stage(run),dock=nearestDock(atlas,b)
+ fight.tick(b,run,world,traffic,controls,distance(dock,b)<LIFE.moorM)
+ run.unsafe=fight.unsafe
+ if(s?.kind==='transfer')controls.brake=true
  if(traffic.fouled||controls.use&&s&&distance(s,b)<s.radiusM)controls.brake=true
  const tow=run.job?.type==='tow'&&s?.kind==='deliver',n=run.needs
  const oldTurn=controls.turn
@@ -212,8 +231,9 @@ function step(){
  drive(b,controls,world,traffic.clear&&distance(dock,b)>120,(traffic.slow?.5:1)*(tow?.6:1)*(n.food<=0?LIFE.emptyFoodRatio:1),!n.fuel&&isFinite(BOATS[b.key].rangeM))
  controls.turn=oldTurn
  consume(run,b,tow)
- if(s&&stepJob(run,b,controls)){
+ if(s&&stepJob(run,b,controls)&&(s.kind!=='escape'||fight.quiet>=COMBAT.quietS)){
  const result=finishStage(run,s,atlas)
+ if(s.kind==='transfer'){void move(s.x,s.z);return}
  if(result!==null)traffic.notify('+'+result+' Job done',run.clockS)
  if(run.boat!==b.key){void move(b.x,b.z);return}
  plot();store.now()
@@ -245,7 +265,7 @@ function frame(now:number){
  world.stream(b.x,b.z,b.yaw)
  const mood=night(run)?'night':hour(run)<7||hour(run)>17?'dawn':'day'
  if(view.mood!==mood)view.setMood(mood)
- view.draw(b,traffic,run,nearestDock(atlas,b),lag/STEP_S,run.clockS+lag,delta)
+ view.draw(b,traffic,fight,run,nearestDock(atlas,b),lag/STEP_S,run.clockS+lag,delta)
  if(now>=next){renderHUD();next=now+140}
 }
 document.fonts.load('700 18px "Anek Bangla"').then(home)

@@ -3,6 +3,7 @@ import {menu,el,hud} from './hud'
 import {bar,C,icon,bangla,pixelLine} from './pixel'
 import {Job,Run} from '../jobs/run'
 import {Site,Atlas} from '../jobs/world'
+import {Combat} from '../sim/combat'
 import {jobTitle,jobLine,stageText,MODS} from './text.en'
 import {timeText,hour} from '../sim/needs'
 import {stage,duration} from '../jobs/stages'
@@ -11,10 +12,17 @@ import {distance,clamp,Point} from '../world/world'
 import {Guide,pathTo} from '../world/guide'
 import {LIFE,BOATS,SEASONS,LIMITS} from '../tuning'
 
-hud.insertAdjacentHTML('beforeend','<div id="job" class="abs center col p-paper" hidden></div><div id="bearing" class="abs p-ink t-title" hidden></div>')
+hud.insertAdjacentHTML('beforeend','<div id="crew" class="abs p-ink row g4" hidden></div><button id="fire" class="abs btn p-red" hidden>Fire</button><div id="danger" class="abs center p-red" hidden></div><div id="job" class="abs center col p-paper" hidden></div><div id="bearing" class="abs p-ink t-title" hidden></div>')
 el('mini').dataset.act='chart'
 el('keys').innerHTML='<span class="cap">W S</span> Throttle <span class="cap">A D</span> Steer <span class="cap">Shift</span> Cruise <span class="cap">M</span> Chart'
-export function navigation(r:Run,b:Boat,d:Site,g:Guide,fouled:number){
+export function navigation(r:Run,b:Boat,d:Site,g:Guide,fouled:number,fight:Combat){
+ const crew=el('crew'),fire=el('fire'),danger=el('danger')
+ const count=r.aboard.soldiers
+ crew.hidden=!count&&!r.aboard.people
+ fire.hidden=!count
+ crew.innerHTML=Array.from({length:Math.min(count+r.aboard.people,5)},(_,i)=>'<img class="px" src="./img/face_c_'+(i<count?'soldier':'fisherman')+'.png">').join('')+(count?icon('bullet')+r.aboard.rounds:'')+' · '+(count+r.aboard.people+1)+'/'+BOATS[b.key].seats
+ danger.hidden=!fight.notice
+ danger.textContent=fight.notice
  const s=stage(r),here=distance(b,d)<LIFE.moorM,near=s&&distance(b,s)<=s.radiusM
  const tag=el('job'),go=el('action'),dir=el('bearing')
  el('sign').querySelector('.mut')!.textContent=(here?d.en:r.season.replace('_',' '))+' · '+timeText(hour(r)*60)
@@ -24,7 +32,7 @@ export function navigation(r:Run,b:Boat,d:Site,g:Guide,fouled:number){
  const t=r.job.timeLimitS
  tag.innerHTML=`<span class="t-title">${stageText(s)}</span><span class="mutp">${r.stage+1}/${r.job.stages.length} · ${(distance(b,s)/100).toFixed(1)} km ${t?(r.jobClockS>t?'· Late':'· '+timeText(t-r.jobClockS)):''}</span>${r.stageProgress?bar(clamp(r.stageProgress/duration(s)),C.teal,15,8,6):''}`
  }
- let to:Point|undefined=g.next(b)||s
+ let to:Point|undefined=s?.kind==='escape'?r.job?.stages[r.stage+1]:g.next(b)||s
  if(to&&distance(b,to)<14)to=undefined
  dir.hidden=!to
  if(to){
@@ -35,12 +43,13 @@ export function navigation(r:Run,b:Boat,d:Site,g:Guide,fouled:number){
  dir.innerHTML='<span style="display:flex;transform:rotate('+a+'rad)">'+icon('right',24,C.mustard)+'</span>'
  }
  if(fouled)return
+ if(s?.kind==='transfer'||s?.kind==='escape'){go.hidden=true;return}
  go.hidden=!(here||near||r.needs.fuel===0)
  go.textContent=near?'Hold E · '+(s!.kind==='deliver'?'Moor':s!.kind):here?'E · Moor':r.cans?'E · Use can':'E · Hail tow'
 }
 export function port(r:Run,d:Site){
  sheet(d.en,`<div class="row g12">${bangla(d.bn,14)}${icon('coins')}<span class="t-title">Tk ${Math.floor(r.money)}</span></div>`+
- row((r.job?'':btn('jobs','Jobs','mustard','anchor'))+btn('shop','Supplies')+btn('chart','Chart'))+
+ row((r.job?'':btn('jobs','Jobs','mustard','anchor'))+btn('shop','Supplies')+(r.aboard.soldiers&&d.id%2===0&&r.ammoDock!==d.id?btn('ammo','Supply crate'):'' )+btn('chart','Chart'))+
  row((d.kind==='market'?btn('market','Tea boat'):'')+btn('play','Cast off')))
 }
 export function board(list:Job[],r:Run){

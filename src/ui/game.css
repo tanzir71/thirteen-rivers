@@ -86,4 +86,12 @@ input,select{font:inherit;color:var(--ink);background:var(--paper);border:2px so
 .pin:hover{background:var(--mustard)}
 #route{position:absolute;top:14px;left:16px;max-height:calc(100% - 54px);max-width:min(340px,90vw)}
 @media(max-width:1000px){#job{top:76px;max-width:48%}#action{bottom:96px}}
+#fire{bottom:136px;right:200px;height:58px;min-width:88px;touch-action:none}
+#crew{left:24px;bottom:164px;padding:0 6px}
+#danger{bottom:96px;padding:0 6px 4px}
+@media(max-width:899px),(pointer:coarse){
+ #crew{bottom:6px;left:8px}#crew img{display:none}
+ #fire{right:134px;bottom:38px}
+ #danger{bottom:142px}
+}
 

@@ -25,3 +25,11 @@ Ported the reference generator and English text with TypeScript types, six enabl
 The strict build and local production play check passed without console errors.
 
 Next up is rescue crews, patrols and firing back.
+
+## 4 · Board soldiers and run border rescues
+
+Enabled hostage rescues with staged transfers, boarding, hold and escape, crews, patrol stages and searchlight mode, pooled projectiles, aim warnings, bursts, suppression, disabled engines and civilian exclusions. Use F to assist or mouse to aim. Transfers use a timed crossing. Camp art and crew seating are simplified. The last quiet deep spot is used for unsafe resumes. The browser resumed the Chandpur delivery.
+
+The strict build and local production play check passed without console errors.
+
+Next up is the Bay, storms, wave physics and sea rescues.
