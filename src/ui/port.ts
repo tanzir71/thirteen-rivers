@@ -8,7 +8,7 @@ import {raft} from '../sim/sea'
 import {Combat} from '../sim/combat'
 import {jobTitle,jobLine,stageText,MODS} from './text.en'
 import {timeText,hour} from '../sim/needs'
-import {stage,duration} from '../jobs/stages'
+import {reach,stage,duration} from '../jobs/stages'
 import {Boat} from '../sim/boat'
 import {distance,clamp,Point} from '../world/world'
 import {Guide,pathTo} from '../world/guide'
@@ -27,21 +27,21 @@ export function navigation(r:Run,b:Boat,d:Site,g:Guide,fouled:number,fight:Comba
  crew.innerHTML=Array.from({length:Math.min(count+r.aboard.people,5)},(_,i)=>'<img class="px" src="./img/face_c_'+(i<count?'soldier':'fisherman')+'.png">').join('')+(count?icon('bullet')+r.aboard.rounds:'')+' · '+(count+r.aboard.people+1)+'/'+BOATS[b.key].seats
  danger.hidden=!fight.notice
  danger.textContent=fight.notice
- const s=stage(r),here=distance(b,d)<LIFE.moorM,near=s&&distance(b,s)<=s.radiusM
+ const s=stage(r),here=distance(b,d)<LIFE.moorM,near=s&&distance(b,s)<=reach(s)
  const tag=el('job'),go=el('action'),dir=el('bearing')
  el('sign').querySelector('.mut')!.textContent=(here?d.en:r.season.replace('_',' '))+' · '+timeText(hour(r)*60)
  document.body.classList.toggle('thirsty',r.needs.water<=0)
  tag.hidden=!s
  if(s&&r.job){
  const t=r.job.timeLimitS
- tag.innerHTML=`<span class="t-title">${stageText(s)}</span><span class="mutp">${r.stage+1}/${r.job.stages.length} · ${(distance(b,s)/100).toFixed(1)} km ${t?(r.jobClockS>t?'· Late':'· '+timeText(t-r.jobClockS)):''}</span>${r.stageProgress?bar(clamp(r.stageProgress/duration(s)),C.teal,15,8,6):''}`
+ tag.innerHTML=`<span class="t-title">${stageText(s)}</span>${s.kind==='transfer'?'<img class="px" src="./img/boat_c_k_type_ferry.png">':''}<span class="mutp">${r.stage+1}/${r.job.stages.length} · ${(distance(b,s)/100).toFixed(1)} km ${t?(r.jobClockS>t?'· Late':'· '+timeText(t-r.jobClockS)):''}</span>${r.stageProgress?bar(clamp(r.stageProgress/duration(s)),C.teal,15,8,6):''}`
  }
- let to:Point|undefined=s?.kind==='escape'?r.job?.stages[r.stage+1]:g.next(b)||s
+ let to:Point|undefined=s?.kind==='gates'||s?.kind==='hold'?s:s?.kind==='escape'?r.job?.stages[r.stage+1]:g.next(b)||s
  if(s?.kind==='search'&&distance(b,s)<s.radiusM){
  to=r.jobClockS%Number(s.p.flareEveryS)<5?raft(r):undefined
  if(to)dir.classList.add('blink')
  }else dir.classList.remove('blink')
- if(to&&distance(b,to)<14)to=undefined
+ if(to&&distance(b,to)<(s?.kind==='hold'?reach(s):14))to=undefined
  dir.hidden=!to
  if(to){
  const dx=to.x-b.x,dz=to.z-b.z
@@ -53,6 +53,7 @@ export function navigation(r:Run,b:Boat,d:Site,g:Guide,fouled:number,fight:Comba
  if(fouled)return
  if(s?.kind==='gates'){go.hidden=false;go.textContent=beat(r)>.55?'Tap E · Row!':'Ready · '+r.stageProgress+'/'+s.p.n;return}
  if(s?.kind==='transfer'||s?.kind==='escape'||s?.kind==='search'){go.hidden=true;return}
+ if(s?.kind==='hold'&&!near){go.hidden=true;return}
  go.hidden=!(here||near||r.needs.fuel===0)
  go.textContent=near?'Hold E · '+(s!.kind==='deliver'?'Moor':s!.kind==='alongside'?'Throw line':s!.kind):here?'E · Moor':r.cans?'E · Use can':'E · Hail tow'
 }

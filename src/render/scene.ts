@@ -14,6 +14,7 @@ import {Site} from '../jobs/world'
 import {stage} from '../jobs/stages'
 import {Traffic} from '../sim/traffic'
 import {drawScale} from '../tuning'
+import {beat} from '../sim/race'
 import {Boat} from '../sim/boat'
 import {Batches,playerBoat,wakeMat} from './models'
 import {terrain,tileM,makeWater} from './terrain'
@@ -133,8 +134,15 @@ export class View{
  if(run.job&&run.stage>0&&['cargo','fish_run','relief'].includes(run.job.type))batch.put('cargo_crate',x,.38,z,yaw)
  U.uSL.value.set(x+Math.sin(yaw)*9,z+Math.cos(yaw)*9,0,run.lamp?1:0)
  this.water.mesh.material.uniforms.uAmp.value=sea.amp
+ this.water.mesh.material.uniforms.uRain.value=sea.rain?1:0
  const y=prefs.reduced?0:sea.signal?heightAt(x,z,t,sea.amp):Math.sin(t*2)*.04
  this.player.position.set(x,y,z)
+ if(b.key==='baich_boat'){
+ const hull=this.player.children[0],pull=.32*beat(run)
+ const left=hull.getObjectByName('oars_l'),right=hull.getObjectByName('oars_r')
+ if(left)left.rotation.y=pull
+ if(right)right.rotation.y=-pull
+ }
  this.player.rotation.set(prefs.reduced?0:sea.pitch,yaw,prefs.reduced?0:sea.heel-b.slip*.018,'YXZ')
  const speed=Math.abs(b.speed),len=speed*3.6
  this.wake.visible=speed>.3

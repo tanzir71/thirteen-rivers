@@ -81,3 +81,11 @@ The camera retains the 70 m normal view and tightens in narrow channels. Five si
 Chrome and Edge both resumed after disconnecting. Fixed a Vary header mismatch on cache reads. Firefox and Playwright WebKit passed short runs. Phone-sized Chrome passed the dock, job, tab close, exact resume, PNG, replay and storage-denied checks. The latest build and short play checks passed with about 4.84 MB for the first playable view.
 
 Next up are final balance, device-size play sessions and live site verification.
+
+## 8.2 · Public project page and rescue controls
+
+Updated the GitHub description, project link and topics. Added a captured sailing view, first trip, controls and a first-person About me section to the English README, drawing on Tanzir Rahman’s existing public profile. The personal account bio is unchanged.
+
+The player can now sight a raft anywhere in the camera frame. Foam warnings stay at sea. The jetty prompt uses the same reach as the boarding check. Gate bearings follow the new gate, the race uses the offered number of rivals, and pressing the stroke button no longer applies the brake. Patrols let the boat keep retreating after the grace period. Build and desktop play passed.
+
+Next up is the final browser pass.

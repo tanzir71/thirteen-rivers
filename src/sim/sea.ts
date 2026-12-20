@@ -26,7 +26,7 @@ export class Sea{
  const waveM=expected*exposure*(j?.mods.includes('storm_rising')?.6+.4*clamp(r.jobClockS/j.expectedS):1)
  const cycle=Math.floor(t/SEA.intervalS)
  this.big=cycle%3===2
- this.warning=this.big?SEA.intervalS-t%SEA.intervalS:0
+ this.warning=this.big&&waveM>=.3?SEA.intervalS-t%SEA.intervalS:0
  this.signal=waveM<.3?0:Math.min(10,Math.ceil(waveM*2.4))
  this.rain=this.signal>=4||this.signal>0&&r.season==='cyclone'
  this.wind=this.rain&&!input.brake?Math.sin(t*.24)*SEA.windMps:0

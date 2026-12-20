@@ -45,8 +45,8 @@ export function stageText(s:Stage) {
     case 'board': return p.who === 'soldiers' ? `Pick up ${p.n} soldiers at ${p.at}` : `Pick up ${p.n} ${p.n === 1 ? 'person' : 'people'} at ${p.at}`;
     case 'load': return `Load at ${p.at}`;
     case 'reach': return `Reach ${p.at}`;
-    case 'hold': return `Hold at the jetty while ${p.n} climb aboard`;
-    case 'escape': return 'Get clear';
+    case 'hold': return p.n ? `Hold within 4 m · ${p.n} to rescue` : "Search the empty jetty";
+    case 'escape': return 'Get 420 m clear of camp';
     case 'search': return 'Follow the flares';
     case 'alongside': return `Come alongside, ${p.n} crew`;
     case 'attach': return 'Take the line';

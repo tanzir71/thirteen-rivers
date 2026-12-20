@@ -3,15 +3,25 @@ import {World,hash} from '../world/world'
 import {Boat} from '../sim/boat'
 import {Run} from '../jobs/run'
 import {stage} from '../jobs/stages'
+import {FLEET} from '../tuning'
 import {beat} from '../sim/race'
 export function wildlife(pool:Batches,b:Boat,w:World,t:number,r:Run){
  const s=stage(r)
- if(s?.kind==='gates'){
+ if(s?.kind==='gates'&&s.p.ready){
  for(const sign of [-1,1]){
- pool.put('buoy_green',s.x+sign*8*Math.cos(b.yaw),0,s.z-sign*8*Math.sin(b.yaw),0,1.8)
- const x=b.x+sign*12*Math.cos(b.yaw)+(r.jobClockS*5.4-b.moved)*.05*Math.sin(b.yaw)
- const z=b.z-sign*12*Math.sin(b.yaw)
- if(w.shore(x,z)>3)pool.put('baich_boat',x,0,z,b.yaw)
+ pool.put('buoy_green',s.x+sign*8*Math.cos(Number(s.p.course)),0,s.z-sign*8*Math.sin(Number(s.p.course)),0,1.8)
+ }
+ const rivalCount=Number(r.job?.p.rivals??2)
+ const course=s.p.course as number
+ const remaining=Math.hypot(s.x-b.x,s.z-b.z)
+ const progress=(r.stageProgress+1)*FLEET.gateGapM-remaining
+ for(let lane=0;lane<rivalCount;lane++){
+ const side=(lane%2?1:-1)*FLEET.raceLaneM*(1+Math.floor(lane/2))
+ const lead=r.jobClockS*(FLEET.racePaceMps+.12*lane)-progress
+ if(Math.abs(lead)>96)continue
+ const x=s.x+side*Math.cos(course)+(lead-remaining)*Math.sin(course)
+ const z=s.z-side*Math.sin(course)+(lead-remaining)*Math.cos(course)
+ if(w.shore(x,z)>3&&Math.hypot(x-b.x,z-b.z)>6)pool.put('baich_boat',x,0,z,course)
  }
  for(let i=-7;i<=7;i++){
  pool.put('fisherman',b.x+i*Math.sin(b.yaw),.2,b.z+i*Math.cos(b.yaw),b.yaw,.73,.73,.28*beat(r))

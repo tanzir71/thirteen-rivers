@@ -10,14 +10,14 @@ import {weather,lighting} from './sim/weather'
 import {makeWorld,Atlas} from './jobs/world'
 import {Job} from './jobs/run'
 import {Guide,prepareGuide} from './world/guide'
-import {stage,stepJob,jobs,finishStage,visit,nearestDock} from './jobs/stages'
+import {reach,stage,stepJob,jobs,finishStage,visit,nearestDock} from './jobs/stages'
 import {buy,openCan,consume,night,hour} from './sim/needs'
 import {port,shop,chart,toggleMap,updateShop,Need,board,navigation} from './ui/port'
 import {distance} from './world/world'
 import {LIFE,LIMITS,SEASONS} from './tuning'
 import {Combat,aim} from './sim/combat'
 import {COMBAT} from './tuning'
-import {Sea,secondRaft} from './sim/sea'
+import {Sea,secondRaft,raft} from './sim/sea'
 const fight=new Combat(),sea=new Sea()
 import {Timer} from 'three'
 import {World,nearest,places} from './world/world'
@@ -138,7 +138,7 @@ function use(){
  if(traffic.fouled||busy)return
  const s=stage(run)
  if(s?.kind==='gates'){stroke(run);return}
- if(s&&distance(b,s)<=s.radiusM)return
+ if(s&&distance(b,s)<=reach(s))return
  const d=nearestDock(atlas,b)
  if(distance(d,b)<LIFE.moorM){
  visit(run,d);b.speed=b.slip=0;store.now();port(run,d)
@@ -286,7 +286,7 @@ function step(){
  if(!fight.notice)fight.notice=sea.notice
  run.unsafe=fight.unsafe||sea.rain
  if(s?.kind==='transfer')controls.brake=true
- if(traffic.fouled||controls.use&&s&&distance(s,b)<s.radiusM)controls.brake=true
+ if(traffic.fouled||controls.use&&s&&s.kind!=='gates'&&s.kind!=='search'&&s.kind!=='escape'&&distance(s,b)<=reach(s))controls.brake=true
  const tow=run.job?.type==='tow'&&s?.kind==='deliver',n=run.needs
  const oldTurn=controls.turn
  if(n.water===0)controls.turn*=LIFE.emptyWaterRatio
@@ -295,14 +295,15 @@ function step(){
  traffic.resolve(b,world,run)
  controls.turn=oldTurn
  consume(run,b,tow)
- if(s&&(stepJob(run,b,controls)||s.kind==='gates'&&race(run,b,s,world))&&(s.kind!=='escape'||fight.quiet>=COMBAT.quietS)){
+ const target=raft(run)
+ if(s&&(stepJob(run,b,controls,target&&view.visible(target.x,target.z,0))||s.kind==='gates'&&race(run,b,s,world))&&(s.kind!=='escape'||fight.quiet>=COMBAT.quietS)){
  const result=finishStage(run,s,atlas)
  if(s.kind==='gates'){
- const d=atlas.sites[s.site];void move(d.x,d.z);return
+ const d=atlas.sites[s.site];void move(d.x,d.z).then(()=>traffic.notify('Race finished · +'+result,run.clockS));return
  }
  if(s.kind==='transfer'){void move(s.x,s.z);return}
  if(result!==null)traffic.notify('+'+result+' Job done',run.clockS)
- if(run.boat!==b.key){void move(b.x,b.z);return}
+ if(run.boat!==b.key){void move(b.x,b.z).then(()=>{if(result!==null)traffic.notify('+'+result+' Job done',run.clockS)});return}
  plot();store.now()
  }
  act.sail(run,b.moved)

@@ -22,13 +22,13 @@ export class Combat{
  bullets=Array.from({length:D.poolSize},shot)
  enemies:Enemy[]=[]
  border='';home=0;seen=0;cross=0;beam=0;back=0
- prevDistance=Infinity;retreat=0;extra=false
+ prevDistance=Infinity;retreat=0;extra=false;returning=false
  notice='';quiet=10;cool=0;burst=0;ducks=0;gun=0
  camp?:Stage
  get unsafe(){return !!this.border||this.quiet<D.quietS}
  reset(){
  this.enemies.length=0;this.camp=undefined;this.border='';this.seen=this.cross=this.beam=this.home=this.back=0
- this.quiet=10;this.notice='';this.extra=false;this.prevDistance=Infinity;this.retreat=0;this.burst=0
+ this.quiet=10;this.notice='';this.extra=false;this.prevDistance=Infinity;this.retreat=0;this.burst=0;this.returning=false
  for(const p of this.bullets)p.left=p.splash=0
  }
  stopPatrol(){
@@ -41,11 +41,16 @@ export class Combat{
  const country=w.reg('country',b.x,b.z),d=w.reg('borderDist',b.x,b.z)*8
  if(!country||atPort||d>=D.freeM){
  if(this.border)this.stopPatrol()
- this.home=country;this.prevDistance=d;return
+ this.home=country;this.prevDistance=d;this.returning=false;return
  }
  if(!this.home)this.home=country
  const crossed=this.home!==country
  const signed=crossed?-d:d
+ // Continue to give way as the boat retreats, including across flat samples.
+ if(this.returning){
+ if(signed>=this.prevDistance){this.prevDistance=signed;return}
+ this.returning=false
+ }
  this.back-=dt
  if(this.border){
  if(signed>this.prevDistance)this.retreat+=signed-this.prevDistance
@@ -54,7 +59,7 @@ export class Combat{
  const aheadX=b.x+Math.sin(b.yaw)*48,aheadZ=b.z+Math.cos(b.yaw)*48
  const ahead=w.reg('borderDist',aheadX,aheadZ)*8*(w.reg('country',aheadX,aheadZ)===this.home?1:-1)
  if((!crossed&&this.cross>0)||this.retreat>=8||ahead>signed+8||(!crossed&&d>D.seenM)){
- this.stopPatrol();this.prevDistance=signed;return
+ this.stopPatrol();this.prevDistance=signed;this.returning=true;return
  }
  }
  this.prevDistance=signed
@@ -124,6 +129,7 @@ export class Combat{
  for(let d=3;d<=FIRE.rangeM;d+=3)if(w.cell(x+u*d,z+v*d,2)===8&&w.shore(x+u*d,z+v*d)<0)blocked=true
  if(blocked){this.notice='× Hold fire · People nearby';return}
  if(!act.shoot(r))return
+ this.quiet=0
  if(!this.burst)this.burst=FIRE.burst
  this.launch(x,z,a,null);this.gun++;this.burst--
  this.cool=this.burst?FIRE.shotGapS:FIRE.reloadS/Math.max(1,n)

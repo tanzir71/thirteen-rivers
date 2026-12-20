@@ -92,7 +92,7 @@ test('each soldier brings rounds exactly once across multiple pickups',()=>{
  for(let i=0;i<LIFE.boardS/STEP_S+1;i++)stepJob(r,b,{...controls,use:true})
  assert.equal(r.aboard.soldiers,2*stop+1)
  assert.ok(act.shoot(r))
- while(!stepJob(r,b,{...controls,use:true})){}
+ for(let tick=0;tick<=LIFE.boardS/STEP_S;tick++)if(stepJob(r,b,{...controls,use:true}))break
  act.stageDone(r)
  assert.equal(r.aboard.rounds,(stop+1)*(2*FIRE.roundsPerSoldier-1))
  }
@@ -128,7 +128,10 @@ test('turning back and searchlight-only on each side of a border',()=>{
  }
  assert.ok(f.border)
  b.yaw=Math.PI
- for(let i=0;i<170;i++){b.z-=.12;f.tick(b,r,w,t,controls,false)}
+ for(let i=0;i<480;i++){
+ b.z-=.12;f.tick(b,r,w,t,controls,false)
+ if(i>=170)assert.ok(!f.border)
+ }
  assert.ok(!f.border)
  }
 })

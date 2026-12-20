@@ -30,7 +30,7 @@ const bump = (run:Run, by:number) => { run.streak = Math.min(SCORE.streakCap, Ma
 
 export const act = {
   reroll(run:Run) { run.reroll += 1; },
-  take(run:Run, job:Job) { run.job = job; run.stage = 0; run.stageProgress = 0; run.jobClockS = 0; if (job.boat.loan) run.lent = { back: run.boat }, run.boat = job.boat.loan; },
+  take(run:Run, job:Job) { run.job = job;run.stroke=-10; run.stage = 0; run.stageProgress = 0; run.jobClockS = 0; if (job.boat.loan) run.lent = { back: run.boat }, run.boat = job.boat.loan; },
   /** Call when the current stage is finished. Returns 'next' or 'done'. */
   stageDone(run:Run) {
     const s = run.job!.stages[run.stage]; const p = s.p;

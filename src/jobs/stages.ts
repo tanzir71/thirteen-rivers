@@ -33,20 +33,21 @@ export function duration(s:Stage){
  if(s.kind==='attach')return LIFE.attachS
  return LIFE.deliverS
 }
-export function stepJob(run:Run,b:Boat,input:Input){
+export function reach(s:Stage){return s.kind==='hold'?COMBAT.holdM:s.radiusM}
+export function stepJob(run:Run,b:Boat,input:Input,raftVisible?:boolean){
  const j=run.job,s=stage(run)
  if(!j||!s)return false
  run.jobClockS+=dt
  if(s.kind==='gates')return false
  if((j.type==='patient'||j.mods.includes('wounded'))&&Math.abs(b.slip)>2)run.jobClockS+=dt
  if(s.kind==='transfer'){run.stageProgress+=dt;return run.stageProgress>=duration(s)}
- if(s.kind==='search')return distance(b,j.stages[run.stage+1])<SEA.visibleM
+ if(s.kind==='search')return raftVisible??distance(b,j.stages[run.stage+1])<SEA.visibleM
  if(s.kind==='alongside'){
  if(distance(b,s)>s.radiusM||Math.abs(b.speed)>=SEA.alongsideMps||(!input.use&&!run.stageProgress))return false
  run.stageProgress+=dt;return run.stageProgress>=duration(s)
  }
  if(s.kind==='escape')return distance(s,b)>=COMBAT.escapeM
- if(distance(s,b)>(s.kind==='hold'?COMBAT.holdM:s.radiusM))return false
+ if(distance(s,b)>reach(s))return false
  if(s.kind==='reach')return true
  if(Math.abs(b.speed)>LIFE.boardMps||(!input.brake&&!input.use))return false
  run.stageProgress+=dt
