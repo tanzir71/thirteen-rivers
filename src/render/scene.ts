@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {World,nearest,clamp,hash} from '../world/world'
 import {CAMERA} from '../tuning'
+import {Traffic} from '../sim/traffic'
+import {drawScale} from '../tuning'
 import {Boat} from '../sim/boat'
 import {Batches,playerBoat,wakeMat} from './models'
 import {terrain,tileM,makeWater} from './terrain'
@@ -99,7 +101,7 @@ export class View{
  const a=x-this.cx,b=z-this.cz
  return Math.abs(a-b)*.707<this.view*this.aspect/2+pad&&Math.abs(a+b)*.408<this.view/2+pad
  }
- draw(b:Boat,alpha:number,t:number,dt:number){
+ draw(b:Boat,traffic:Traffic,alpha:number,t:number,dt:number){
  const x=b.px+(b.x-b.px)*alpha,z=b.pz+(b.z-b.pz)*alpha,yaw=b.prevYaw+(b.yaw-b.prevYaw)*alpha
  U.uTime.value=t
  this.camera(x,z,b,dt);this.ground(x,z)
@@ -118,9 +120,10 @@ export class View{
  const a=i*2.4+t*.085,r=16+hash(i,0)*18
  batch.put('bird',x+r*Math.sin(a),6+Math.sin(t+i),z+r*Math.cos(a),a+Math.PI/2,.68,.68,0,Math.sin(t*3+i)*.17)
  }
- for(let i=Math.floor(x/27)-4;i<=Math.floor(x/27)+4;i++)for(let j=Math.floor(z/27)-4;j<=Math.floor(z/27)+4;j++){
- const X=(i+hash(i,j))*27,Z=(j+hash(i,j,4))*27
- if(this.visible(X,Z)&&this.w.shore(X,Z)>4)batch.put(hash(i,j,7)<.11?'buoy_green':'hyacinth_mat',X,0,Z,i+j,.55+hash(i,j,8)*.4)
+ for(const h of traffic.items.values()){
+ if(!this.visible(h.x,h.z,32))continue
+ batch.put(h.key,h.x,0,h.z,h.yaw,drawScale[h.key]||1)
+ if(h.span)batch.put(h.span,h.x+Math.sin(h.yaw)*h.len/2,12.9,h.z+Math.cos(h.yaw)*h.len/2,h.yaw,1,h.len/32)
  }
  this.player.position.set(x,Math.sin(t*2)*.04,z)
  this.player.rotation.set(0,yaw,-b.slip*.018,'YXZ')

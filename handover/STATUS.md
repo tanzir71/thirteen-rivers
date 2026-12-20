@@ -9,3 +9,11 @@ Built the static game, unmodified map reader with three-chunk lookahead, terrain
 The coarse region planes are split into smaller gzip tiles from the original file during the build. The first ghat uses the baked mooring. The mini chart uses the fine image. Press Shift to latch throttle and Space to hold. Phone layouts get their final pass in milestone 7.
 
 Next up is traffic, damage, scoring, menus and saves.
+
+## 2 · Dodge shipping traffic and save arcade runs
+
+Added route traffic, bridge piers and spans, floating obstacles, warnings, hull damage, net cutting, close passes, streaks, boat loss, past runs, a share card, export/import and alternating local saves. A boat gets a short grace period on entering a scene. Traffic is populated by deterministic route distance around the player, with simplified lateral lanes and collision response. The title uses the supplied dawn frame. PNG export comes in milestone 7.
+
+The strict build and local production play check passed without console errors.
+
+Next up is the job generator, dock services, navigation and day cycle.

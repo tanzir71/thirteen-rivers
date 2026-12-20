@@ -81,4 +81,5 @@ export const handling:Record<string,{turnDegS:number,accel90S:number}>=Object.fr
 }).map(([k,[turnDegS,accel90S]])=>[k,{turnDegS,accel90S}]))
 export const drawScale:Record<string,number>={passenger_launch:1.35,paddle_steamer:1.35,k_type_ferry:1.35,bulkhead:1.25,coastal_ship:1.4}
 export type BoatKey=keyof typeof BOATS
+export const ARCADE={spawnM:220,dropM:320,invulnerableS:1,reactS:3,closeM:3,minPassMps:3,hullScale:.8,cutS:4,stemsM:33,warningS:5,trackM:100,tagS:1.3,trafficIntervalM:152,launchMps:6,smallMps:2.6,crashLoss:.25,scrapeLoss:.035}
 
