@@ -65,3 +65,9 @@ Generated four pairs in the owner's Suno workspace using 40 existing credits and
 The strict build and local production play check passed without console errors.
 
 Next up is milestone 8, including collision coverage for the reported overlapping launches.
+
+## 8 · First checks
+
+Changed the search and share title to Thirteen Rivers | Open-World Riverboat Game in Bangladesh. Kept the game names bilingual. Delayed music and the high-resolution chart until after the first playable view. Local Chrome recorded 4.57 MB after the change. The initial 60-second desktop and phone-sized Chrome runs both passed play, pause, reload and resume at 60 fps here. Import now accepts the short past-run records from the reference harness.
+
+Next up are the full regression suite, route checks and cross-browser checks.

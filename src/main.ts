@@ -45,6 +45,7 @@ function renderHUD(){
  }
 }
 bindBail()
+let launchedAt=0
 const world=new World(),saves=makeSaves()
 const sound=new Sound()
 Object.assign(prefs,saves.settings())
@@ -60,6 +61,7 @@ const store=autosave(saves,()=>{
 })
 function play(){
  sound.init()
+ if(!launchedAt){launchedAt=performance.now();setTimeout(()=>{el("map").style.backgroundImage="url(./img/chart_fine.png)"},3600)}
  el('keys').innerHTML='<span class="cap">'+keyName('KeyW')+' '+keyName('KeyS')+'</span> Throttle <span class="cap">'+keyName('KeyA')+' '+keyName('KeyD')+'</span> Steer <span class="cap">'+keyName('ShiftLeft')+'</span> Cruise <span class="cap">'+keyName('KeyM')+'</span> Chart'
  screen('play','');timer.reset();lag=next=0
  filling=undefined;plot();renderHUD()
@@ -325,7 +327,7 @@ function frame(now:number){
  while(lag>=STEP_S&&!hud.hidden){step();lag-=STEP_S}
  if(hud.hidden)return
  world.stream(b.x,b.z,b.yaw)
- sound.update(b,run,fight,traffic,sea.rain,distance(nearestDock(atlas,b),b)<100)
+ if(now-launchedAt>2300)sound.update(b,run,fight,traffic,sea.rain,distance(nearestDock(atlas,b),b)<100)
  const mood=lighting(run,sea)
  if(view.mood!==mood)view.setMood(mood)
  view.draw(b,traffic,fight,sea,run,nearestDock(atlas,b),lag/STEP_S,run.clockS+lag,delta)
@@ -336,4 +338,3 @@ requestAnimationFrame(frame)
 if('serviceWorker' in navigator){
  addEventListener('load',()=>{setTimeout(()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}),4000)})
 }
-

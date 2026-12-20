@@ -13,7 +13,7 @@ button:focus-visible{outline:2px solid var(--mustard)}
 #score{right:24px;top:20px;padding:1px 6px}
 #helm{left:24px;bottom:20px;padding:2px 8px}
 #mini{right:24px;bottom:40px;padding:4px}
-#map{position:relative;width:124px;height:124px;background:url('/img/chart_fine.png') no-repeat var(--teal);image-rendering:pixelated}
+#map{position:relative;width:124px;height:124px;background:url('/img/chart_1x.png') no-repeat var(--teal);background-size:1856px 2432px;image-rendering:pixelated}
 #arrow{position:absolute;left:calc(50% - 10px);top:calc(50% - 12px)}
 .center{left:50%;transform:translateX(-50%)}
 #keys{bottom:20px;padding:2px 4px}
@@ -155,4 +155,3 @@ input,select{font:inherit;color:var(--ink);background:var(--paper);border:2px so
  #hud #danger{bottom:86px}
  #menu:not(.title){padding:6px 10px 30px}
 }
-
