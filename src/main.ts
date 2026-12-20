@@ -9,13 +9,14 @@ import {distance} from './world/world'
 import {LIFE,LIMITS,SEASONS} from './tuning'
 import {Combat,aim} from './sim/combat'
 import {COMBAT} from './tuning'
-const fight=new Combat()
+import {Sea,secondRaft} from './sim/sea'
+const fight=new Combat(),sea=new Sea()
 import {Timer} from 'three'
 import {World,nearest,places} from './world/world'
 import {boat,controls,drive} from './sim/boat'
 import {View} from './render/scene'
 import {STEP_S,ARCADE,BOATS} from './tuning'
-import {menu,hud,poll,updateHUD,el} from './ui/hud'
+import {bindBail,menu,hud,poll,updateHUD,el} from './ui/hud'
 import {screen,title,sheet,card,row,btn} from './ui/screens'
 import {Traffic} from './sim/traffic'
 import {act,newRun,summary,Run,Summary} from './jobs/run'
@@ -32,6 +33,7 @@ function renderHUD(){
  updateHUD(b,world,run,traffic)
  navigation(run,b,nearestDock(atlas,b),guide,traffic.fouled,fight)
 }
+bindBail()
 const world=new World(),saves=makeSaves()
 let view:View,run:Run,b=boat(0,0),traffic=new Traffic(),active=false,busy=false
 let lag=0,next=0,lastSafe=0,record:Summary
@@ -103,7 +105,7 @@ function begin(seed=newSeed(),old?:Run){
 function sink(){
  const p=nearestDock(atlas,b)
  if(!act.loseBoat(run,p.id)){end();return}
- run.cans=Math.floor(run.cans/2)
+ run.waterAboard=0;run.cans=Math.floor(run.cans/2)
  run.pose=boat(p.x,p.z,run.boat)
  run.unsafe=false;run.safePose=null;b=run.pose;store.now()
  sheet('Washed ashore',`<div class="row g12"><img src="./img/boat_c_banana_raft.png" class="px"><div>${p.en}<br>${run.boatsLeft} boats left · Tk ${run.money}</div></div>`+btn('resume','Set out','mustard'))
@@ -153,7 +155,7 @@ function action(a:string){
  }
  if(a.startsWith('take-')){
  const j=offers[Number(a.slice(5))]
- act.take(run,j);run.patrolPenalty=false;run.needs.fuel=1;run.cans=Math.max(run.cans,j.cans)
+ secondRaft(j);act.take(run,j);run.patrolPenalty=false;run.needs.fuel=1;run.cans=Math.max(run.cans,j.cans)
  destination=undefined
  if(run.boat!==b.key)void move(b.x,b.z)
  else{play();store.now()}
@@ -221,14 +223,16 @@ function step(){
  traffic.tick(b,world,run,controls.use)
  const s=stage(run),dock=nearestDock(atlas,b)
  fight.tick(b,run,world,traffic,controls,distance(dock,b)<LIFE.moorM)
- run.unsafe=fight.unsafe
+ sea.tick(world,run,b,controls)
+ if(!fight.notice)fight.notice=sea.notice
+ run.unsafe=fight.unsafe||sea.rain
  if(s?.kind==='transfer')controls.brake=true
  if(traffic.fouled||controls.use&&s&&distance(s,b)<s.radiusM)controls.brake=true
  const tow=run.job?.type==='tow'&&s?.kind==='deliver',n=run.needs
  const oldTurn=controls.turn
  if(n.water===0)controls.turn*=LIFE.emptyWaterRatio
  if(run.job?.type==='cargo')controls.turn*=.85
- drive(b,controls,world,traffic.clear&&distance(dock,b)>120,(traffic.slow?.5:1)*(tow?.6:1)*(n.food<=0?LIFE.emptyFoodRatio:1),!n.fuel&&isFinite(BOATS[b.key].rangeM))
+ drive(b,controls,world,traffic.clear&&distance(dock,b)>120,(traffic.slow?.5:1)*(tow?.6:1)*(n.food<=0?LIFE.emptyFoodRatio:1),!n.fuel&&isFinite(BOATS[b.key].rangeM),sea.wind,-sea.wind*.6)
  controls.turn=oldTurn
  consume(run,b,tow)
  if(s&&stepJob(run,b,controls)&&(s.kind!=='escape'||fight.quiet>=COMBAT.quietS)){
@@ -263,9 +267,9 @@ function frame(now:number){
  while(lag>=STEP_S&&!hud.hidden){step();lag-=STEP_S}
  if(hud.hidden)return
  world.stream(b.x,b.z,b.yaw)
- const mood=night(run)?'night':hour(run)<7||hour(run)>17?'dawn':'day'
+ const mood=sea.rain?'storm':night(run)||run.job?.mods.includes('dark_soon')&&run.jobClockS>run.job.expectedS*.5?'night':hour(run)<7||hour(run)>17?'dawn':'day'
  if(view.mood!==mood)view.setMood(mood)
- view.draw(b,traffic,fight,run,nearestDock(atlas,b),lag/STEP_S,run.clockS+lag,delta)
+ view.draw(b,traffic,fight,sea,run,nearestDock(atlas,b),lag/STEP_S,run.clockS+lag,delta)
  if(now>=next){renderHUD();next=now+140}
 }
 document.fonts.load('700 18px "Anek Bangla"').then(home)

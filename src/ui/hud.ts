@@ -52,7 +52,7 @@ export function updateHUD(b:Boat,w:World,run:Run,traffic:Traffic){
  el('map').style.backgroundPosition=`calc(50% + ${928-b.x/32}px) calc(50% + ${1216-b.z/32}px)`
  el('arrow').style.transform=`rotate(${Math.PI-b.yaw}rad)`
 }
-let using=false
+let using=false,bailing=false
 el('action').onpointerdown=e=>{el('action').setPointerCapture(e.pointerId);using=true}
 el('action').onlostpointercapture=()=>using=false
 const down=new Set<string>()
@@ -88,6 +88,7 @@ export function poll(){
  const hit=(...codes:string[])=>Number(codes.some(k=>down.has(k)))
  controls.turn=steer||hit('KeyD','ArrowRight')-hit('KeyA','ArrowLeft')||(game&&Math.abs(game.axes[0])>.12?game.axes[0]:0)
  controls.throttle=gas||hit('KeyW','ArrowUp')-hit('KeyS','ArrowDown')||((game?.buttons[7]?.value||0)-(game?.buttons[6]?.value||0))
+ controls.bail=bailing||down.has('KeyB')||!!game?.buttons[3]?.pressed
  controls.fire=down.has('KeyF')||aim.touch||aim.mouse||!!game?.buttons[5]?.pressed
  const ax=game?.axes[2]||0,az=game?.axes[3]||0
  aim.manual=aim.mouse||Math.hypot(ax,az)>.3
@@ -96,3 +97,8 @@ export function poll(){
  controls.brake=hold||down.has('Space')||!!game?.buttons[0]?.pressed
  if(controls.throttle<0||controls.brake)controls.cruise=false
 }
+export function bindBail(){
+ el('bail').onpointerdown=e=>{el('bail').setPointerCapture(e.pointerId);bailing=true}
+ el('bail').onlostpointercapture=()=>bailing=false
+}
+

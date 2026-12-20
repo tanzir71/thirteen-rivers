@@ -33,3 +33,11 @@ Enabled hostage rescues with staged transfers, boarding, hold and escape, crews,
 The strict build and local production play check passed without console errors.
 
 Next up is the Bay, storms, wave physics and sea rescues.
+
+## 5 · Ride wave sets and rescue stranded crews
+
+Enabled sea rescues, trawler loans, pickup flares, second rafts and rescue lines. Shared the reference waves between water and hull pitch, roll and height. Added exposure, sets, wind, rain, signals, water aboard, bailing and capsizing. A near-raft radius approximates sighting. The second raft is a runtime stage based on the generator modifier. Warning foam uses an advancing line.
+
+The strict build and local production play check passed without console errors.
+
+Next up is seasons, fleet, races and ferries.

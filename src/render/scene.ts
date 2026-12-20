@@ -3,6 +3,9 @@ import {World,nearest,clamp,hash} from '../world/world'
 import {CAMERA} from '../tuning'
 import {Combat} from '../sim/combat'
 import {drawCombat} from './combat'
+import {Sea} from '../sim/sea'
+import {heightAt} from '../sim/waves'
+import {drawSea} from './sea'
 import {Run} from '../jobs/run'
 import {Site} from '../jobs/world'
 import {stage} from '../jobs/stages'
@@ -106,7 +109,7 @@ export class View{
  const a=x-this.cx,b=z-this.cz
  return Math.abs(a-b)*.707<this.view*this.aspect/2+pad&&Math.abs(a+b)*.408<this.view/2+pad
  }
- draw(b:Boat,traffic:Traffic,fight:Combat,run:Run,dock:Site,alpha:number,t:number,dt:number){
+ draw(b:Boat,traffic:Traffic,fight:Combat,sea:Sea,run:Run,dock:Site,alpha:number,t:number,dt:number){
  const x=b.px+(b.x-b.px)*alpha,z=b.pz+(b.z-b.pz)*alpha,yaw=b.prevYaw+(b.yaw-b.prevYaw)*alpha
  U.uTime.value=t
  this.camera(x,z,b,dt);this.ground(x,z)
@@ -141,13 +144,15 @@ export class View{
  }
  if(run.job&&run.stage>0&&['cargo','fish_run','relief'].includes(run.job.type))batch.put('cargo_crate',x,.38,z,yaw)
  U.uSL.value.set(x+Math.sin(yaw)*9,z+Math.cos(yaw)*9,0,run.lamp?1:0)
- this.player.position.set(x,Math.sin(t*2)*.04,z)
- this.player.rotation.set(0,yaw,-b.slip*.018,'YXZ')
+ this.water.mesh.material.uniforms.uAmp.value=sea.amp
+ const y=sea.signal?heightAt(x,z,t,sea.amp):Math.sin(t*2)*.04
+ this.player.position.set(x,y,z)
+ this.player.rotation.set(sea.pitch,yaw,sea.heel-b.slip*.018,'YXZ')
  const speed=Math.abs(b.speed),len=speed*3.6
  this.wake.visible=speed>.3
  this.wake.scale.set(3+speed*.65,1,len)
  this.wake.rotation.y=yaw+Math.atan2(b.slip,speed)*.35
  this.wake.position.set(x-Math.sin(yaw)*(len/2+3),.12,z-Math.cos(yaw)*(len/2+3))
- drawCombat(batch,b,fight,run,t);batch.end();this.renderer.render(this.scene,this.cam)
+ drawCombat(batch,b,fight,run,t);drawSea(batch,b,run,sea,t);batch.end();this.renderer.render(this.scene,this.cam)
  }
 }

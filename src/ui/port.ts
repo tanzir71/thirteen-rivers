@@ -3,6 +3,7 @@ import {menu,el,hud} from './hud'
 import {bar,C,icon,bangla,pixelLine} from './pixel'
 import {Job,Run} from '../jobs/run'
 import {Site,Atlas} from '../jobs/world'
+import {raft} from '../sim/sea'
 import {Combat} from '../sim/combat'
 import {jobTitle,jobLine,stageText,MODS} from './text.en'
 import {timeText,hour} from '../sim/needs'
@@ -12,10 +13,12 @@ import {distance,clamp,Point} from '../world/world'
 import {Guide,pathTo} from '../world/guide'
 import {LIFE,BOATS,SEASONS,LIMITS} from '../tuning'
 
-hud.insertAdjacentHTML('beforeend','<div id="crew" class="abs p-ink row g4" hidden></div><button id="fire" class="abs btn p-red" hidden>Fire</button><div id="danger" class="abs center p-red" hidden></div><div id="job" class="abs center col p-paper" hidden></div><div id="bearing" class="abs p-ink t-title" hidden></div>')
+hud.insertAdjacentHTML('beforeend','<button class="abs btn p-mustard" id="bail" hidden></button><div id="crew" class="abs p-ink row g4" hidden></div><button id="fire" class="abs btn p-red" hidden>Fire</button><div id="danger" class="abs center p-red" hidden></div><div id="job" class="abs center col p-paper" hidden></div><div id="bearing" class="abs p-ink t-title" hidden></div>')
 el('mini').dataset.act='chart'
 el('keys').innerHTML='<span class="cap">W S</span> Throttle <span class="cap">A D</span> Steer <span class="cap">Shift</span> Cruise <span class="cap">M</span> Chart'
 export function navigation(r:Run,b:Boat,d:Site,g:Guide,fouled:number,fight:Combat){
+ el('bail').hidden=r.waterAboard<=0
+ el('bail').textContent='B · Bail '+Math.ceil(r.waterAboard*100)+'%'
  const crew=el('crew'),fire=el('fire'),danger=el('danger')
  const count=r.aboard.soldiers
  crew.hidden=!count&&!r.aboard.people
@@ -33,6 +36,10 @@ export function navigation(r:Run,b:Boat,d:Site,g:Guide,fouled:number,fight:Comba
  tag.innerHTML=`<span class="t-title">${stageText(s)}</span><span class="mutp">${r.stage+1}/${r.job.stages.length} · ${(distance(b,s)/100).toFixed(1)} km ${t?(r.jobClockS>t?'· Late':'· '+timeText(t-r.jobClockS)):''}</span>${r.stageProgress?bar(clamp(r.stageProgress/duration(s)),C.teal,15,8,6):''}`
  }
  let to:Point|undefined=s?.kind==='escape'?r.job?.stages[r.stage+1]:g.next(b)||s
+ if(s?.kind==='search'&&distance(b,s)<s.radiusM){
+ to=r.jobClockS%Number(s.p.flareEveryS)<5?raft(r):undefined
+ if(to)dir.classList.add('blink')
+ }else dir.classList.remove('blink')
  if(to&&distance(b,to)<14)to=undefined
  dir.hidden=!to
  if(to){
@@ -43,9 +50,9 @@ export function navigation(r:Run,b:Boat,d:Site,g:Guide,fouled:number,fight:Comba
  dir.innerHTML='<span style="display:flex;transform:rotate('+a+'rad)">'+icon('right',24,C.mustard)+'</span>'
  }
  if(fouled)return
- if(s?.kind==='transfer'||s?.kind==='escape'){go.hidden=true;return}
+ if(s?.kind==='transfer'||s?.kind==='escape'||s?.kind==='search'){go.hidden=true;return}
  go.hidden=!(here||near||r.needs.fuel===0)
- go.textContent=near?'Hold E · '+(s!.kind==='deliver'?'Moor':s!.kind):here?'E · Moor':r.cans?'E · Use can':'E · Hail tow'
+ go.textContent=near?'Hold E · '+(s!.kind==='deliver'?'Moor':s!.kind==='alongside'?'Throw line':s!.kind):here?'E · Moor':r.cans?'E · Use can':'E · Hail tow'
 }
 export function port(r:Run,d:Site){
  sheet(d.en,`<div class="row g12">${bangla(d.bn,14)}${icon('coins')}<span class="t-title">Tk ${Math.floor(r.money)}</span></div>`+
