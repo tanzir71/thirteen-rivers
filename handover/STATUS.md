@@ -17,3 +17,11 @@ Added route traffic, bridge piers and spans, floating obstacles, warnings, hull 
 The strict build and local production play check passed without console errors.
 
 Next up is the job generator, dock services, navigation and day cycle.
+
+## 3 · Take endless jobs, replenish supplies and navigate the chart
+
+Ported the reference generator and English text with TypeScript types, six enabled job types, stages and payment, food, water, fuel, cans, rowing and tow, shops and floating market, chart, visited night launches, day cycle and lamp. The guide derives a 32 m depth grid from unmodified chunks. It is approximate and may miss shallow bends. E or Space holds alongside. Fuel is priced per full tank and the job covers departure fuel. The mooring groups local services together and the emergency tow returns directly to the nearest ghat. Played the Dhaka cargo loading stage through to the Chandpur leg.
+
+The strict build and local production play check passed without console errors.
+
+Next up is rescue crews, patrols and firing back.

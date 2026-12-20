@@ -2,7 +2,7 @@ import type {BoatKey,SEASONS} from '../tuning'
 import type {Boat} from '../sim/boat'
 export type Season=keyof typeof SEASONS
 export type Start={seed:string,season:Season,siteId:number,majhi?:string,gunfire?:'on'|'searchlight'}
-export type Stage={kind:string,site:number,x:number,z:number,radiusM:number,p:{at:string,n?:number,who?:string,secondsEach?:number,shooters?:number,[k:string]:unknown}}
+export type Stage={kind:string,site:number,x:number,z:number,radiusM:number,p:{at?:string,n?:number,who?:string,secondsEach?:number,shooters?:number,[k:string]:unknown}}
 export type Job={id:string,type:string,slot:number,stages:Stage[],legs:{from:number,to:number,m:number,depthM:number}[],totalM:number,need:{seats:number,waveM:number},boat:{loan:BoatKey|null,plan:string,ok:boolean,hire:string[]},mods:string[],heat:number,expectedS:number,timeLimitS:number|null,cans:number,pay:number,score:number,danger:{shooters:number,aimWarnS:number,waveM:number},p:Record<string,unknown>,stretch?:string,people?:number}
 export type Run=ReturnType<typeof newRun>
 export type Summary=ReturnType<typeof summary>
@@ -69,3 +69,5 @@ function leave(run:Run,job:Job,siteId:number) {
 export const summary = (run:Run, endedAt = '', when = 0) => ({ id: `${run.seed}:${run.stats.jobs}:${run.score}:${Math.round(run.stats.metres)}`, seed: run.seed, season: run.season, score: run.score, jobs: run.stats.jobs, home: run.stats.home, km: Math.round(run.stats.metres / 100), boatsLost: run.stats.boatsLost, bestStreak: run.bestStreak, endedAt, when, track: thin(run.track, 160) });
 const thin = (t:number[][], n:number) => (t.length <= n ? t : Array.from({ length: n }, (_, i) => t[Math.round(i * (t.length - 1) / (n - 1))]));
 export const canDrive = (run:Run, id:BoatKey) => BOATS[id].unlock <= run.jobIndex || run.owned.includes(id);
+export {makeOffers as offersFor} from './generator'
+

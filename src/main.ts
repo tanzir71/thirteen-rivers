@@ -1,4 +1,12 @@
 import './ui/game.css'
+import {makeWorld,Atlas} from './jobs/world'
+import {Job} from './jobs/run'
+import {Guide,prepareGuide} from './world/guide'
+import {stage,stepJob,jobs,finishStage,visit,nearestDock} from './jobs/stages'
+import {buy,openCan,consume,night,hour} from './sim/needs'
+import {port,shop,chart,toggleMap,updateShop,Need,board,navigation} from './ui/port'
+import {distance} from './world/world'
+import {LIFE,LIMITS,SEASONS} from './tuning'
 import {Timer} from 'three'
 import {World,nearest,places} from './world/world'
 import {boat,controls,drive} from './sim/boat'
@@ -11,6 +19,16 @@ import {act,newRun,summary,Run,Summary} from './jobs/run'
 import {makeSaves,autosave} from './jobs/save'
 import {newSeed} from './jobs/rng'
 
+let atlas:Atlas,offers:Job[]=[],filling:Need|undefined,used=false,destination:number|undefined
+const guide=new Guide()
+function plot(){
+ const s=stage(run)
+ guide.plot(b,s||(destination===undefined?undefined:atlas.sites[destination]),BOATS[b.key].draughtM-SEASONS[run.season].level+.1)
+}
+function renderHUD(){
+ updateHUD(b,world,run,traffic)
+ navigation(run,b,nearestDock(atlas,b),guide,traffic.fouled)
+}
 const world=new World(),saves=makeSaves()
 let view:View,run:Run,b=boat(0,0),traffic=new Traffic(),active=false,busy=false
 let lag=0,next=0,lastSafe=0,record:Summary
@@ -22,7 +40,7 @@ const store=autosave(saves,()=>{
 })
 function play(){
  screen('play','');timer.reset();lag=next=0
- updateHUD(b,world,run,traffic)
+ filling=undefined;plot();renderHUD()
 }
 function home(){
  active=false;title(!!saves.loadRun(),saves.persistent)
@@ -30,7 +48,8 @@ function home(){
 function pause(){
  store.now()
  sheet('Paused',`<div class="row g12"><img class="px" src="./img/boat_c_${b.key}.png"><span class="t-title">${run.score} points · ${run.boatsLeft} boats</span></div>`+
- row(btn('play','Resume','mustard','play')+btn('home','Save and quit'))+row(btn('export','Export')+btn('stop','End run')))
+ row(btn('play','Resume','mustard','play')+btn('home','Save and quit'))+row(btn('chart','Chart')+btn('lamp',run.lamp?'Lamp off':'Lamp on')+(run.cans?btn('useCan','Use can'):''))+
+ row(btn('export','Export')+btn('stop','End run')+(run.job?btn('drop','Drop job'):'')))
 }
 function historyList(){
  sheet('Past runs',saves.runs().map((r,i)=>btn('past-'+i,r.score+' · '+r.km+' km · '+r.seed)).join('')+
@@ -55,6 +74,10 @@ async function move(x:number,z:number,resume=false){
  busy=true;screen('loading','<div class="p-ink t-title">Casting off…</div>')
  try{
  world.season=run.season
+ if(!atlas){
+ atlas=makeWorld(await (await fetch('./world/mission_sites.json')).json())
+ prepareGuide().then(()=>{if(active)plot()}).catch(()=>{})
+ }
  await world.prepare(x,z)
  const p=world.afloat(x,z,BOATS[run.boat].draughtM)
  b=boat(p.x,p.z,run.boat)
@@ -75,17 +98,61 @@ function begin(seed=newSeed(),old?:Run){
  void move(run.pose?.x??x,run.pose?.z??z,!!old)
 }
 function sink(){
- const p=nearest(b.x,b.z)
- if(!act.loseBoat(run,places.indexOf(p))){end();return}
+ const p=nearestDock(atlas,b)
+ if(!act.loseBoat(run,p.id)){end();return}
  run.cans=Math.floor(run.cans/2)
- run.pose=boat(p.mooring[0],p.mooring[1],run.boat)
+ run.pose=boat(p.x,p.z,run.boat)
  run.unsafe=false;run.safePose=null;b=run.pose;store.now()
  sheet('Washed ashore',`<div class="row g12"><img src="./img/boat_c_banana_raft.png" class="px"><div>${p.en}<br>${run.boatsLeft} boats left · Tk ${run.money}</div></div>`+btn('resume','Set out','mustard'))
+}
+function use(){
+ if(traffic.fouled||busy)return
+ const s=stage(run)
+ if(s&&distance(b,s)<=s.radiusM)return
+ const d=nearestDock(atlas,b)
+ if(distance(d,b)<LIFE.moorM){
+ visit(run,d);b.speed=b.slip=0;store.now();port(run,d)
+ }else if(!run.needs.fuel){
+ if(run.cans)openCan(run)
+ else{run.money=Math.max(0,run.money-LIFE.towTk);visit(run,d);run.needs.fuel=.15;void move(d.x,d.z)}
+ }
 }
 function action(a:string){
  if(busy)return
  if(a==='home')home()
  if(a==='pause')pause()
+ if(a==='dock')port(run,atlas.sites[run.siteId])
+ if(a==='lamp'){run.lamp=!run.lamp;play()}
+ if(a==='useCan'){openCan(run);play()}
+ if(a==='drop'){act.fail(run,run.siteId);void move(b.x,b.z)}
+ if(a==='chart')chart(atlas,b,run,atlas.sites[stage(run)?.site??destination??(run.siteId===0?3:0)])
+ if(a.startsWith('pin-'))chart(atlas,b,run,atlas.sites[Number(a.slice(4))])
+ if(['borders','zoom','follow','night'].includes(a)){
+ const d=atlas.sites[Number((el('destination') as HTMLSelectElement).value)]
+ if(a==='follow'){destination=d.id;play()}
+ else if(a==='night'){
+ if(run.money>=LIFE.nightLaunchTk){run.money-=LIFE.nightLaunchTk;visit(run,d);run.clockS+=LIFE.dayS*((30-hour(run))%24)/24;void move(d.x,d.z)}
+ else sheet('Not enough money',btn('chart','Back'))
+ }else{toggleMap(a);chart(atlas,b,run,d)}
+ }
+ if(a==='shop')shop(run,atlas.sites[run.siteId])
+ if(a==='can'&&run.money>=LIFE.canTk&&run.cans<LIMITS.maxCans){run.money-=LIFE.canTk;run.cans++;updateShop(run);store.now()}
+ if(a==='market')sheet('Tea boat · Tk '+Math.floor(run.money),['Tea and muri','Guava','Green coconut'].map((v,i)=>btn('buy-'+i,v+' · Tk '+LIFE.marketTk[i])).join('')+btn('dock','Back'))
+ if(a.startsWith('buy-')){
+ const k=Number(a.slice(4))
+ if(run.money>=LIFE.marketTk[k]){run.money-=LIFE.marketTk[k];run.needs[k===2?'water':'food']=1;store.now();action('dock')}
+ }
+ if(a==='jobs'||a==='reroll'){
+ if(a==='reroll')act.reroll(run)
+ offers=jobs(atlas,run);board(offers,run)
+ }
+ if(a.startsWith('take-')){
+ const j=offers[Number(a.slice(5))]
+ act.take(run,j);run.needs.fuel=1;run.cans=Math.max(run.cans,j.cans)
+ destination=undefined
+ if(run.boat!==b.key)void move(b.x,b.z)
+ else{play();store.now()}
+ }
  if(a==='play')play()
  if(a==='new')begin()
  if(a==='resume'){const old=saves.loadRun();if(old)begin(old.seed,old);else if(active)begin(run.seed,run)}
@@ -109,24 +176,48 @@ function action(a:string){
  };input.click()
  }
 }
+document.addEventListener('pointerdown',e=>{
+ const node=(e.target as Element).closest<HTMLElement>('[data-fill]')
+ if(node){node.setPointerCapture(e.pointerId);filling=node.dataset.fill as Need}
+})
+function stopFill(){if(filling){filling=undefined;run.money=Math.round(run.money);store.now()}}
+addEventListener('pointerup',stopFill);addEventListener('pointercancel',stopFill)
 document.addEventListener('click',e=>{
  const a=(e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act
  if(a)action(a)
 })
 addEventListener('keydown',e=>{
  if(e.repeat||busy)return
+ if(e.code==='KeyM'&&!hud.hidden)action('chart')
+ if(e.code==='KeyL'&&!hud.hidden)run.lamp=!run.lamp
  if(e.code==='Escape'){
  if(!hud.hidden)pause()
- else if(active&&menu.querySelector('[data-act="play"]'))play()
+ else if(active&&menu.querySelector('[data-act="resume"]'))action('resume')
+ else if(active)play()
  else if(!active)home()
  }
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!hud.hidden)pause()})
 function step(){
  run.clockS+=STEP_S
+ if(controls.use&&!used){used=true;use();if(hud.hidden)return}
+ if(!controls.use)used=false
  traffic.tick(b,world,run,controls.use)
- if(traffic.fouled)controls.brake=true
- drive(b,controls,world,traffic.clear,traffic.slow?.5:1)
+ const s=stage(run),dock=nearestDock(atlas,b)
+ if(traffic.fouled||controls.use&&s&&distance(s,b)<s.radiusM)controls.brake=true
+ const tow=run.job?.type==='tow'&&s?.kind==='deliver',n=run.needs
+ const oldTurn=controls.turn
+ if(n.water===0)controls.turn*=LIFE.emptyWaterRatio
+ if(run.job?.type==='cargo')controls.turn*=.85
+ drive(b,controls,world,traffic.clear&&distance(dock,b)>120,(traffic.slow?.5:1)*(tow?.6:1)*(n.food<=0?LIFE.emptyFoodRatio:1),!n.fuel&&isFinite(BOATS[b.key].rangeM))
+ controls.turn=oldTurn
+ consume(run,b,tow)
+ if(s&&stepJob(run,b,controls)){
+ const result=finishStage(run,s,atlas)
+ if(result!==null)traffic.notify('+'+result+' Job done',run.clockS)
+ if(run.boat!==b.key){void move(b.x,b.z);return}
+ plot();store.now()
+ }
  act.sail(run,b.moved)
  const last=run.track.at(-1)!
  if(Math.hypot(b.x-last[0],b.z-last[1])>=ARCADE.trackM){
@@ -138,15 +229,24 @@ function step(){
 }
 function frame(now:number){
  requestAnimationFrame(frame)
- if(hud.hidden)return
+ if(hud.hidden){
+ if(filling&&el('balance')){
+ timer.update(now)
+ for(let i=0;i<Math.min(timer.getDelta(),.1)/STEP_S;i++)buy(run,filling,LIFE.pricesTk[filling])
+ updateShop(run)
+ }
+ return
+ }
  timer.update(now)
  const delta=Math.min(timer.getDelta(),.15)
  lag+=delta;poll()
  while(lag>=STEP_S&&!hud.hidden){step();lag-=STEP_S}
  if(hud.hidden)return
  world.stream(b.x,b.z,b.yaw)
- view.draw(b,traffic,lag/STEP_S,run.clockS+lag,delta)
- if(now>=next){updateHUD(b,world,run,traffic);next=now+140}
+ const mood=night(run)?'night':hour(run)<7||hour(run)>17?'dawn':'day'
+ if(view.mood!==mood)view.setMood(mood)
+ view.draw(b,traffic,run,nearestDock(atlas,b),lag/STEP_S,run.clockS+lag,delta)
+ if(now>=next){renderHUD();next=now+140}
 }
 document.fonts.load('700 18px "Anek Bangla"').then(home)
 requestAnimationFrame(frame)

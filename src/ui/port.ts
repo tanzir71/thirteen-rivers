@@ -1,0 +1,82 @@
+import {row,btn,sheet,screen,esc} from './screens'
+import {menu,el,hud} from './hud'
+import {bar,C,icon,bangla,pixelLine} from './pixel'
+import {Job,Run} from '../jobs/run'
+import {Site,Atlas} from '../jobs/world'
+import {jobTitle,jobLine,stageText,MODS} from './text.en'
+import {timeText,hour} from '../sim/needs'
+import {stage,duration} from '../jobs/stages'
+import {Boat} from '../sim/boat'
+import {distance,clamp,Point} from '../world/world'
+import {Guide,pathTo} from '../world/guide'
+import {LIFE,BOATS,SEASONS,LIMITS} from '../tuning'
+
+hud.insertAdjacentHTML('beforeend','<div id="job" class="abs center col p-paper" hidden></div><div id="bearing" class="abs p-ink t-title" hidden></div>')
+el('mini').dataset.act='chart'
+el('keys').innerHTML='<span class="cap">W S</span> Throttle <span class="cap">A D</span> Steer <span class="cap">Shift</span> Cruise <span class="cap">M</span> Chart'
+export function navigation(r:Run,b:Boat,d:Site,g:Guide,fouled:number){
+ const s=stage(r),here=distance(b,d)<LIFE.moorM,near=s&&distance(b,s)<=s.radiusM
+ const tag=el('job'),go=el('action'),dir=el('bearing')
+ el('sign').querySelector('.mut')!.textContent=(here?d.en:r.season.replace('_',' '))+' · '+timeText(hour(r)*60)
+ document.body.classList.toggle('thirsty',r.needs.water<=0)
+ tag.hidden=!s
+ if(s&&r.job){
+ const t=r.job.timeLimitS
+ tag.innerHTML=`<span class="t-title">${stageText(s)}</span><span class="mutp">${r.stage+1}/${r.job.stages.length} · ${(distance(b,s)/100).toFixed(1)} km ${t?(r.jobClockS>t?'· Late':'· '+timeText(t-r.jobClockS)):''}</span>${r.stageProgress?bar(clamp(r.stageProgress/duration(s)),C.teal,15,8,6):''}`
+ }
+ let to:Point|undefined=g.next(b)||s
+ if(to&&distance(b,to)<14)to=undefined
+ dir.hidden=!to
+ if(to){
+ const dx=to.x-b.x,dz=to.z-b.z
+ const a=Math.atan2(.408*(dx+dz),.707*(dx-dz))
+ dir.style.left='calc(50% + '+Math.cos(a)*Math.min(188,innerHeight*.27)+'px)'
+ dir.style.top='calc(50% + '+Math.sin(a)*Math.min(150,innerHeight*.24)+'px)'
+ dir.innerHTML='<span style="display:flex;transform:rotate('+a+'rad)">'+icon('right',24,C.mustard)+'</span>'
+ }
+ if(fouled)return
+ go.hidden=!(here||near||r.needs.fuel===0)
+ go.textContent=near?'Hold E · '+(s!.kind==='deliver'?'Moor':s!.kind):here?'E · Moor':r.cans?'E · Use can':'E · Hail tow'
+}
+export function port(r:Run,d:Site){
+ sheet(d.en,`<div class="row g12">${bangla(d.bn,14)}${icon('coins')}<span class="t-title">Tk ${Math.floor(r.money)}</span></div>`+
+ row((r.job?'':btn('jobs','Jobs','mustard','anchor'))+btn('shop','Supplies')+btn('chart','Chart'))+
+ row((d.kind==='market'?btn('market','Tea boat'):'')+btn('play','Cast off')))
+}
+export function board(list:Job[],r:Run){
+ screen('offers',`<div class="sheet p-ink col g12"><span class="t-big">Jobs</span><span class="mut">Job ${r.jobIndex+1} · Select an offer to set out</span>${list.map((j,i)=>`<button class="offer p-${i===0?'pick':'line'} row g12" data-act="take-${i}"><img class="px" src="./img/boat_c_${j.boat.loan||r.boat}.png"><span class="col g4"><span class="t-title">${esc(jobTitle(j))}</span><span class="mutp">${esc(jobLine(j))}</span><span>${j.mods.map(m=>MODS[m]).join(' · ')}</span><span class="teal">${['Calm','Fair','Bold'][i]} · Tk ${j.pay} ${j.boat.loan?'· Loan '+j.boat.loan.replaceAll('_',' '):''}</span></span></button>`).join('')}${row(btn('reroll','Other offers','teal')+btn('dock','Back'))}</div>`)
+}
+export type Need=keyof Run['needs']
+const colors={fuel:C.mustard,water:C.sky,food:'#EA8552',hull:C.mint}
+export function shop(r:Run,d:Site){
+ const keys=(Object.keys(colors) as Need[]).filter(k=> k==='hull'?d.repair: k==='fuel'?d.fuel&&Number.isFinite(BOATS[r.boat].rangeM)&&!r.job?.mods.includes('short_fuel'):d[k])
+ sheet(d.fuel===true?'Fuel barge':'Supplies','<span id="balance"></span>'+keys.map(k=>`<button data-fill="${k}" class="p-line row g12 refill"><img class="px" src="./img/item_c_pickup_${k==='hull'?'repair':k}.png"><span class="col g4"><span class="t-title">${{fuel:'Diesel',water:'Tube well',food:'Rice and fish',hull:'Patch the hull'}[k]}</span><span id="bar-${k}"></span></span><span>Tk ${LIFE.pricesTk[k]}</span></button>`).join('')+row((keys.includes('fuel')?btn('can','Spare can · '+LIFE.canTk):'')+btn('dock','Back')))
+ updateShop(r)
+}
+export function updateShop(r:Run){
+ if(!el('balance'))return
+ el('balance').textContent='Hold to fill · Tk '+Math.floor(r.money)+' · Cans '+r.cans+'/'+LIMITS.maxCans
+ for(const k of Object.keys(colors) as Need[])if(el('bar-'+k))el('bar-'+k).innerHTML=bar(r.needs[k],colors[k],12,8,10).replaceAll('rgba(163,189,181,.22)', 'rgba(14,42,46,.14)')
+}
+let borders=false,zoom=1
+export function chart(a:Atlas,b:Boat,r:Run,to:Site){
+ const scale=32/zoom,w=59392/scale,h=77824/scale
+ const points=pathTo(b,to,BOATS[b.key].draughtM-SEASONS[r.season].level+.1).map(p=>[p.x/scale,p.z/scale])
+ const length=points.reduce((n,[x,z],i)=>n+(i?Math.hypot(x-points[i-1][0],z-points[i-1][1])*scale:0),0)
+ const marks=a.sites.filter(a.isDock).map(d=>`<button class="abs pin" style="left:${d.x/scale}px;top:${d.z/scale}px" data-act="pin-${d.id}" aria-label="${esc(d.en)}"></button>`).join('')
+ screen('chart',`<div id="atlas" class="abs"><div style="width:${w}px;height:${h}px;position:relative;background:var(--teal)"><img class="px abs" width="${w}" height="${h}" src="./img/chart_1x.png">${borders?`<img class="px abs" width="${w}" height="${h}" src="./img/border_2x.png">`:''}${pixelLine(points,3,C.mustard,w,h)}${marks}<span class="abs p-ink" style="left:${to.x/scale}px;top:${to.z/scale-42}px">${to.en}</span><span class="abs p-mustard" style="left:${b.x/scale-10}px;top:${b.z/scale-10}px">${icon('ship')}</span></div></div>
+ <div id="route" class="abs sheet p-paper col g8">${to.bn?bangla(to.bn,14):''}
+ <select aria-label="Destination" id="destination">${a.sites.filter(s=>a.isDock(s)||s===to).map(s=>`<option value="${s.id}" ${s===to?'selected':''}>${s.en}</option>`).join('')}</select>
+ <span>${Math.round(length/100)} km · ~${Math.ceil(length/BOATS[b.key].cruise/60)} min · ${(length/BOATS[b.key].rangeM).toFixed(1)} tanks</span>
+ ${row(btn('follow','Follow route','mustard')+btn('play','Close'))}
+ ${row(btn('borders',borders?'Hide borders':'Borders')+btn('zoom','Zoom'))}
+ ${!r.job&&r.visited.includes(to.id)&&to.id!==r.siteId&&distance(a.sites[r.siteId],b)<LIFE.moorM?btn('night','Night launch · Tk '+LIFE.nightLaunchTk):''}
+ </div>`)
+ const map=el('atlas')
+ map.scrollLeft=(b.x+to.x)/scale/2-innerWidth*.6;map.scrollTop=(b.z+to.z)/scale/2-innerHeight/2
+ el('destination').onchange=e=>chart(a,b,r,a.sites[Number((e.target as HTMLSelectElement).value)])
+ let x=0,y=0
+ map.onpointerdown=e=>{if((e.target as Element).closest('button'))return;map.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY}
+ map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId)){map.scrollBy(x-e.clientX,y-e.clientY);x=e.clientX;y=e.clientY}}
+}
+export function toggleMap(a:string){if(a==='borders')borders=!borders;else zoom=zoom===1?2:zoom===2?.5:1}

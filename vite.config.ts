@@ -18,4 +18,18 @@ for(let z=0;z<height;z+=side)for(let x=0;x<width;x+=side){
  const bytes=gzipSync(out)
  if(!existsSync(name)||!readFileSync(name).equals(bytes))writeFileSync(name,bytes)
 }
+// Derive a compact route guide. Sailing and rendering always use the original 8 m data.
+if(!existsSync(path+'/guide.rvr')){
+ const guide=Buffer.alloc(width*height)
+ const {chunkMap}=JSON.parse(readFileSync('public/world/manifest.json','utf8'))
+ for(let z=0;z<chunkMap.length;z++)for(let x=0;x<chunkMap[z].length;x++){
+ const b=chunkMap[z][x]==='s'?null:gunzipSync(readFileSync('public/world/chunks/'+x+'_'+z+'.rvc'))
+ for(let i=0;i<256;i++)for(let j=0;j<256;j++){
+ const k=(z*64+(i>>2))*width+x*64+(j>>2),q=(i+1)*258+j+1
+ if(!b)guide[k]=250
+ else if(b[q]>128)guide[k]=Math.max(guide[k],b[q+258*258])
+ }
+ }
+ writeFileSync(path+'/guide.rvr',gzipSync(guide))
+}
 export default defineConfig({base:'./',build:{outDir:'docs',target:'es2022',chunkSizeWarningLimit:900}})

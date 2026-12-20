@@ -15,7 +15,7 @@ export function nearest(x:number,z:number) {
  for(const p of places){if(!p.mooring)continue; const d=Math.hypot(p.mooring[0]-x,p.mooring[1]-z);if(d<min){min=d;place=p}}
  return place
 }
-async function unzip(url:string,n:number){
+export async function unzip(url:string,n:number){
  const res=await fetch('./world/'+url)
  if(!res.ok||!res.body)throw Error(url+' unavailable')
  const data=new Uint8Array(await res.arrayBuffer())

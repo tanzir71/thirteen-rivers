@@ -1,6 +1,9 @@
 import * as T from 'three'
 import {World,nearest,clamp,hash} from '../world/world'
 import {CAMERA} from '../tuning'
+import {Run} from '../jobs/run'
+import {Site} from '../jobs/world'
+import {stage} from '../jobs/stages'
 import {Traffic} from '../sim/traffic'
 import {drawScale} from '../tuning'
 import {Boat} from '../sim/boat'
@@ -101,7 +104,7 @@ export class View{
  const a=x-this.cx,b=z-this.cz
  return Math.abs(a-b)*.707<this.view*this.aspect/2+pad&&Math.abs(a+b)*.408<this.view/2+pad
  }
- draw(b:Boat,traffic:Traffic,alpha:number,t:number,dt:number){
+ draw(b:Boat,traffic:Traffic,run:Run,dock:Site,alpha:number,t:number,dt:number){
  const x=b.px+(b.x-b.px)*alpha,z=b.pz+(b.z-b.pz)*alpha,yaw=b.prevYaw+(b.yaw-b.prevYaw)*alpha
  U.uTime.value=t
  this.camera(x,z,b,dt);this.ground(x,z)
@@ -110,9 +113,13 @@ export class View{
  for(const tile of this.tiles.values())for(const p of tile.props){
  if(this.visible(p.x,p.z))batch.put(p.name,p.x,p.y,p.z,p.ry,p.s)
  }
- const p=nearest(x,z),[mx,mz]=p.mooring
+ const p=nearest(x,z),mx=dock.x,mz=dock.z
  if(this.visible(mx,mz,80)){
  const ry=Math.atan2(mx-p.x,mz-p.z)
+ if(dock.fuel===true)batch.put('fuel_barge',mx+20*Math.cos(ry),0,mz-20*Math.sin(ry),ry)
+ if(dock.food)batch.put('tea_boat',mx-17*Math.cos(ry),0,mz+17*Math.sin(ry),ry)
+ if(dock.water)batch.put('tube_well',mx-17*Math.sin(ry),1,mz-17*Math.cos(ry),ry)
+ if(dock.kind==='market')for(let i=0;i<8;i++)batch.put('guava_boat',mx+Math.sin(i)*22,0,mz+Math.cos(i)*22,i)
  batch.put('ghat_steps',mx-15*Math.sin(ry),.1,mz-15*Math.cos(ry),ry)
  batch.put('terminal_pontoon',mx-10*Math.sin(ry),0,mz-10*Math.cos(ry),ry)
  }
@@ -125,6 +132,13 @@ export class View{
  batch.put(h.key,h.x,0,h.z,h.yaw,drawScale[h.key]||1)
  if(h.span)batch.put(h.span,h.x+Math.sin(h.yaw)*h.len/2,12.9,h.z+Math.cos(h.yaw)*h.len/2,h.yaw,1,h.len/32)
  }
+ const s=stage(run)
+ if(run.job?.type==='tow'&&s){
+ if(s.kind==='deliver')batch.put('dingi',x-12*Math.sin(yaw),0,z-12*Math.cos(yaw),yaw)
+ else if(this.visible(s.x,s.z))batch.put('dingi',s.x,0,s.z)
+ }
+ if(run.job&&run.stage>0&&['cargo','fish_run','relief'].includes(run.job.type))batch.put('cargo_crate',x,.38,z,yaw)
+ U.uSL.value.set(x+Math.sin(yaw)*9,z+Math.cos(yaw)*9,0,run.lamp?1:0)
  this.player.position.set(x,Math.sin(t*2)*.04,z)
  this.player.rotation.set(0,yaw,-b.slip*.018,'YXZ')
  const speed=Math.abs(b.speed),len=speed*3.6

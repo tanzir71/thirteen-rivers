@@ -63,7 +63,7 @@ export class Traffic{
  if(s<4||Math.hypot(X-x,Z-z)>A.spawnM)continue
  const dice=hash(i,j,8),mods=run.job?.mods
  let key=kinds[Math.floor(hash(i,j,7)*kinds.length)]
- if(dice<.32&&mods?.includes('nets'))key='net_floats'
+ if(dice<.32&&mods?.includes('net_season'))key='net_floats'
  if(dice<.5&&mods?.includes('hyacinth'))key='hyacinth_mat'
  if(w.reg('waterType',X,Z)===9&&s<25)key='coral_rocks'
  if(w.reg('exposure',X,Z)>100&&dice>.22)continue
@@ -79,7 +79,7 @@ export class Traffic{
  if(d<best){best=d;near=s.start+t}
  }
  if(best>=A.spawnM)continue
- const spacing=A.trafficIntervalM*(run.job?.mods.includes('traffic')?.65:1)
+ const spacing=A.trafficIntervalM*(run.job?.mods.includes('heavy_traffic')?.65:1)
  for(const side of [-1,1]){
  const speed=side>0?A.launchMps:A.smallMps,offset=run.clockS*side*speed+hash(i,side)*spacing
  for(let n=Math.ceil((near-A.spawnM-offset)/spacing);n<=(near+A.spawnM-offset)/spacing;n++){

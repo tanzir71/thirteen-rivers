@@ -2,7 +2,9 @@
 // Distances are game metres (1 game m = 10 real m). Show players real km: metres / 100.
 
 /** Boats. top = speed while dodging, cruise = speed on clear open water, m/s. range = metres on a full tank. */
-export const BOATS = {
+type Spec={seats:number,top:number,cruise:number,draughtM:number,rangeM:number,waveM:number,unlock:number,rent:number,sea?:boolean,cargoT?:number}
+const specs = {
+ baich_boat:{seats:1,top:6,cruise:6,draughtM:.3,rangeM:Infinity,waveM:.6,unlock:Infinity,rent:0},
   banana_raft:      { seats: 1,   top: 2.2, cruise: 2.2, draughtM: 0.15, rangeM: Infinity, waveM: 0.4, unlock: 0,  rent: 0 },
   dingi:            { seats: 3,   top: 3.2, cruise: 3.2, draughtM: 0.20, rangeM: Infinity, waveM: 0.5, unlock: 0,  rent: 0 },
   engine_nouka:     { seats: 10,  top: 7,   cruise: 13,  draughtM: 0.50, rangeM: 12000,    waveM: 0.9, unlock: 0,  rent: 0 },
@@ -16,6 +18,7 @@ export const BOATS = {
   passenger_launch: { seats: 400, top: 9,   cruise: 15,  draughtM: 1.40, rangeM: 30000,    waveM: 2.0, unlock: 25, rent: 5200 },
   paddle_steamer:   { seats: 300, top: 8,   cruise: 13,  draughtM: 1.60, rangeM: 30000,    waveM: 1.6, unlock: 35, rent: 5600 },
 };
+export const BOATS:Record<keyof typeof specs,Spec>=specs
 export const STARTER = 'engine_nouka';
 export const SEA_LOAN = 'sea_trawler';
 
@@ -82,4 +85,5 @@ export const handling:Record<string,{turnDegS:number,accel90S:number}>=Object.fr
 export const drawScale:Record<string,number>={passenger_launch:1.35,paddle_steamer:1.35,k_type_ferry:1.35,bulkhead:1.25,coastal_ship:1.4}
 export type BoatKey=keyof typeof BOATS
 export const ARCADE={spawnM:220,dropM:320,invulnerableS:1,reactS:3,closeM:3,minPassMps:3,hullScale:.8,cutS:4,stemsM:33,warningS:5,trackM:100,tagS:1.3,trafficIntervalM:152,launchMps:6,smallMps:2.6,crashLoss:.25,scrapeLoss:.035}
+export const LIFE={waterS:900,foodS:1440,dayS:1440,startHour:8,nightLaunchTk:350,towTk:120,moorM:28,fillS:1.6,boardS:3,attachS:5,loadS:4,deliverS:1,boardMps:2,canTk:90,pricesTk:{fuel:240,water:20,food:120,hull:600},emptyFoodRatio:.8,emptyWaterRatio:.5,marketTk:[30,40,70]}
 
