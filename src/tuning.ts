@@ -1,0 +1,84 @@
+// Every number the mission loop uses. None of it has been playtested: change it here, not in the logic.
+// Distances are game metres (1 game m = 10 real m). Show players real km: metres / 100.
+
+/** Boats. top = speed while dodging, cruise = speed on clear open water, m/s. range = metres on a full tank. */
+export const BOATS = {
+  banana_raft:      { seats: 1,   top: 2.2, cruise: 2.2, draughtM: 0.15, rangeM: Infinity, waveM: 0.4, unlock: 0,  rent: 0 },
+  dingi:            { seats: 3,   top: 3.2, cruise: 3.2, draughtM: 0.20, rangeM: Infinity, waveM: 0.5, unlock: 0,  rent: 0 },
+  engine_nouka:     { seats: 10,  top: 7,   cruise: 13,  draughtM: 0.50, rangeM: 12000,    waveM: 0.9, unlock: 0,  rent: 0 },
+  sampan:           { seats: 6,   top: 8,   cruise: 11,  draughtM: 0.40, rangeM: 11000,    waveM: 1.0, unlock: 2,  rent: 800 },
+  speedboat:        { seats: 8,   top: 16,  cruise: 34,  draughtM: 0.50, rangeM: 14000,    waveM: 1.2, unlock: 4,  rent: 2200 },
+  moon_boat:        { seats: 8,   top: 7,   cruise: 12,  draughtM: 0.40, rangeM: 10000,    waveM: 2.0, unlock: 5,  rent: 900 },
+  sea_trawler:      { seats: 16,  top: 8,   cruise: 14,  draughtM: 1.40, rangeM: 22000,    waveM: 4.2, unlock: 3,  rent: 1800, sea: true },
+  haor_houseboat:   { seats: 18,  top: 5,   cruise: 9,   draughtM: 0.60, rangeM: 16000,    waveM: 0.9, unlock: 8,  rent: 1500 },
+  bulkhead:         { seats: 4,   top: 5,   cruise: 8,   draughtM: 2.00, rangeM: 24000,    waveM: 1.2, unlock: 12, rent: 2600, cargoT: 400 },
+  k_type_ferry:     { seats: 120, top: 6,   cruise: 10,  draughtM: 1.50, rangeM: 24000,    waveM: 1.2, unlock: 18, rent: 4000, cargoT: 200 },
+  passenger_launch: { seats: 400, top: 9,   cruise: 15,  draughtM: 1.40, rangeM: 30000,    waveM: 2.0, unlock: 25, rent: 5200 },
+  paddle_steamer:   { seats: 300, top: 8,   cruise: 13,  draughtM: 1.60, rangeM: 30000,    waveM: 1.6, unlock: 35, rent: 5600 },
+};
+export const STARTER = 'engine_nouka';
+export const SEA_LOAN = 'sea_trawler';
+
+/** Water level against the mean, metres. Added to every depth in the map. */
+export const SEASONS = {
+  dry:          { level: -0.3, rain: 0.05, wave: 0.7 },
+  pre_monsoon:  { level: 0.0,  rain: 0.35, wave: 1.0 },
+  monsoon:      { level: 1.8,  rain: 0.75, wave: 1.25 },
+  cyclone:      { level: 0.8,  rain: 0.55, wave: 1.5 },
+};
+export const KEEL_CLEARANCE_M = 0.1;
+
+export const PACE = {
+  averageOfCruise: 0.72,     // obstacles, bends and slowing down eat the rest
+  seaAverageOfCruise: 0.5,   // head seas are slower
+  dwellS: { board: 14, load: 16, deliver: 12, reach: 4, hold: 45, escape: 25, search: 110, alongside: 60, attach: 20, gates: 0 },
+  maxJobS: 15 * 60, maxRescueS: 20 * 60, minLegM: 900,
+};
+
+export const HEAT = {
+  // heat rises fast, then flattens. job 0: 1.0, job 10: 2.3, job 30: 3.1, job 100: 4.0, cap 4.6
+  at: (n:number) => Math.min(4.6, 1 + 0.85 * Math.log(1 + n / 2.8)),
+  breatherEvery: 5, breather: 0.6,
+  offers: [0.6, 0.9, 1.15],  // calm, fair, bold
+  maxModifiers: 3,
+};
+
+export const LIMITS = {
+  // Soft caps: whatever the heat says, a human must be able to do it.
+  shooters: 4, aimWarnS: 0.6, bulletMps: 26, waveShareOfBoat: 0.95, slackMin: 1.3, slackMax: 2.0,
+  fuelReserve: 0.12, seaFuelReserve: 0.2, fuelCanM: 2500, maxCans: 2,
+};
+
+export const MEMORY = { stretches: 4, types: 2, sites: 6 };   // what the generator avoids repeating
+export const TRANSFER_MAX_FROM = 5200;                         // farther than this, the army ferry carries you to the staging ghat
+
+export const SCORE = {
+  perRealKm: 2, personHome: 50, nearMiss: [40, 100], streakStart: 1, streakCap: 3, streakJob: 0.1, streakNearMiss: 0.01,
+  failPenalty: 0.3, boats: 3, jobPerMinute: 70, heatBonus: 0.22,
+};
+export const PAY = { perRealKm: 9, perPerson: 14, heatBonus: 0.25, rescuePerson: 260, round: 10 };
+
+/** Firing back. Only possible while soldiers are aboard; the majhi never holds a gun. */
+export const FIRE = {
+  roundsPerSoldier: 30, burst: 3, shotGapS: 0.11, reloadS: 1.6, rangeM: 60, bulletMps: 40,
+  spreadDeg: { steady: 2.5, fast: 7, hardTurn: 11 },       // a steady boat aims better
+  assistDeg: 14,                                             // keys and touch snap to the nearest shooter inside this cone
+  suppress: { nearM: 2.5, perRound: 0.34, holdS: 3 },        // pinned shooters stop firing
+  gangBoatHull: 100, gangBoatHit: 12,                        // at 0 the engine stalls, smoke, the crew give up. No explosions, no bodies
+  lookoutGivesUpAfter: 3,                                    // times pinned
+  patrolBacksOffM: 40, patrolBacksOffS: 8, patrolPenalty: 0.2, // border patrols can be pinned, never sunk; they come back with one more boat and the job pays 20% less
+  holdFireM: 3,                                              // soldiers will not shoot if anyone else is within this far of the line
+  scoreStalled: 80,
+};
+/** Autosave. */
+export const SAVE = { everyS: 20, keepRuns: 50, version: 1 };
+export const TITLE='Thirteen Rivers'
+export const STEP_S=1/60
+export const CAMERA={viewM:70,cruiseM:110,wideM:160,leanM:26,shadowPx:2048,phoneShadowPx:1024,followPerS:3}
+export const DRIVE={clearM:120,cruiseAfterS:1.5,slipPerS:2.5,slidePerS:1.6,reverseRatio:.42,rowMps:1.5,maxCurrentMps:1.2,brakePerS:6}
+export const handling:Record<string,{turnDegS:number,accel90S:number}>=Object.fromEntries(Object.entries({
+ banana_raft:[50,1],dingi:[80,1],engine_nouka:[70,1.8],sampan:[75,1.6],sea_trawler:[45,3],speedboat:[95,1.2],moon_boat:[60,2],haor_houseboat:[35,3],bulkhead:[18,8],k_type_ferry:[25,6],passenger_launch:[22,6],paddle_steamer:[20,7],baich_boat:[30,4]
+}).map(([k,[turnDegS,accel90S]])=>[k,{turnDegS,accel90S}]))
+export const drawScale:Record<string,number>={passenger_launch:1.35,paddle_steamer:1.35,k_type_ferry:1.35,bulkhead:1.25,coastal_ship:1.4}
+export type BoatKey=keyof typeof BOATS
+

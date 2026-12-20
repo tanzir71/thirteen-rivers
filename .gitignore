@@ -1,0 +1,8 @@
+node_modules/
+_to_delete/
+Claude outputs/
+.DS_Store
+public/world/region/
+playwright-report/
+test-results/
+*.local

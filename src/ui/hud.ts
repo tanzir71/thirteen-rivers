@@ -1,0 +1,68 @@
+import {panelCss,bangla,C,bar,icon} from './pixel'
+import {Boat,controls} from '../sim/boat'
+import {World,nearest,rivers,clamp} from '../world/world'
+import {BOATS} from '../tuning'
+export const el=(id:string)=>document.getElementById(id)!
+export const menu=el('menu'),hud=el('hud')
+const style=document.createElement('style')
+style.textContent=panelCss();document.head.append(style)
+export const key=(k:string,a:string)=>`<span class="key"><span class="cap">${k}</span>${a}</span>`
+hud.innerHTML=`<div id="sign" class="abs p-ink col g4"></div>
+<div id="score" class="abs p-ink row g12"><span id="points" class="t-head"><span style="opacity:.28">00000</span>0</span><span id="streak" class="row g4 must t-title">${icon('zap')}×1</span></div>
+<div id="helm" class="abs p-ink row g20"><div id="needs" class="col"></div><div class="col g6"><span class="row g8"><span class="t-head" id="speed"></span><span class="mut">km/h</span></span><div class="row" id="stairs" style="gap:2px;align-items:end"></div><span id="keel" class="mut"></span></div></div>
+<div id="mini" class="abs p-ink"><div id="map"><svg id="arrow" width="20" height="24" viewBox="0 0 10 12" shape-rendering="crispEdges"><path d="M4 0h2v2h1v2h1v2h1v2h1v3H7v-1H3v1H0V8h1V6h1V4h1V2h1z" fill="${C.ink}"/><path d="M4 2h2v2h1v2h1v2h1v1H1V8h1V6h1V4h1z" fill="${C.mustard}"/></svg></div></div>
+<div id="keys" class="abs center row g16 p-ink">${key('A D','Steer')+key('W S','Throttle')+key('Shift','Cruise')+key('Space','Hold')}</div>
+<button id="stick" class="p-ink" aria-label="Steer"><span id="knob" class="p-paper"></span></button>
+<button id="throttle" class="p-mustard col t-title">Go<span class="t-body">↓ Rev</span></button>`
+const need=[['fuel',C.mustard],['water',C.sky],['food','#EA8552'],['hull',C.mint]] as const
+export function needs(values:number[]){
+ el('needs').innerHTML=values.map((v,i)=>`<span class="row g8 ${v<.2?'blink':''}" style="color:${v<.2?C.red:need[i][1]}">${icon(need[i][0])}${bar(v,need[i][1],innerWidth<900?6:10,6,10)}</span>`).join('')
+}
+needs([1,1,1,1])
+export function updateHUD(b:Boat,w:World){
+ const p=nearest(b.x,b.z),r=rivers.find(r=>r.id===w.reg('riverId',b.x,b.z))||p
+ const d=Math.hypot(b.x-p.mooring[0],b.z-p.mooring[1])
+ el('sign').innerHTML=`<div class="row g8">${bangla(r.bn,18)}<span class="t-title must">${r.en}</span></div><span class="mut">${p.en} · ${(d/100).toFixed(1)} km</span>`
+ el('speed').textContent=String(Math.round(Math.abs(b.speed)*3.6))
+ el('stairs').innerHTML=Array.from({length:10},(_,i)=>`<i style="width:6px;height:${8+i*2}px;background:${i<Math.round(Math.abs(b.speed)*10/BOATS[b.key].cruise)?i<5?C.mint:C.mustard:C.raise}"></i>`).join('')
+ el('keel').textContent=b.grounded?'Grounded · reverse':(b.cruising?'Cruise · ':'')+b.depth.toFixed(1)+' m under keel'
+ el('keel').className=b.depth<.3?'red':'mut'
+ el('map').style.backgroundPosition=`calc(50% + ${928-b.x/32}px) calc(50% + ${1216-b.z/32}px)`
+ el('arrow').style.transform=`rotate(${Math.PI-b.yaw}rad)`
+}
+const down=new Set<string>()
+let steer=0,gas=0,hold=false,last=0
+export function release(){
+ down.clear();steer=gas=0;hold=controls.cruise=false;el('knob').style.transform=''
+}
+addEventListener('blur',release)
+addEventListener('keydown',e=>{
+ if(hud.hidden)return
+ down.add(e.code)
+ if(e.code.startsWith('Shift')&&!e.repeat)controls.cruise=!controls.cruise
+})
+addEventListener('keyup',e=>down.delete(e.code))
+for(const id of ['stick','throttle']){
+ const item=el(id)
+ function move(e:PointerEvent){
+ if(!item.hasPointerCapture(e.pointerId))return
+ const r=item.getBoundingClientRect(),x=clamp((e.clientX-r.left-r.width/2)/32,-1,1),y=clamp((e.clientY-r.top-r.height/2)/32,-1,1)
+ if(id==='stick'){
+ steer=x;hold=y>.8;el('knob').style.transform=`translate(${x*26}px,${y*26}px)`
+ }else gas=y>.82?-1:1
+ }
+ item.onpointerdown=e=>{
+ item.setPointerCapture(e.pointerId);move(e)
+ if(id==='throttle'){if(performance.now()-last<350)controls.cruise=!controls.cruise;last=performance.now()}
+ }
+ item.onpointermove=move
+ item.onlostpointercapture=()=>{if(id==='stick'){steer=0;hold=false;el('knob').style.transform=''}else gas=0}
+}
+export function poll(){
+ const game=navigator.getGamepads?.()[0]
+ const hit=(...codes:string[])=>Number(codes.some(k=>down.has(k)))
+ controls.turn=steer||hit('KeyD','ArrowRight')-hit('KeyA','ArrowLeft')||(game&&Math.abs(game.axes[0])>.12?game.axes[0]:0)
+ controls.throttle=gas||hit('KeyW','ArrowUp')-hit('KeyS','ArrowDown')||((game?.buttons[7]?.value||0)-(game?.buttons[6]?.value||0))
+ controls.brake=hold||down.has('Space')||!!game?.buttons[0]?.pressed
+ if(controls.throttle<0||controls.brake)controls.cruise=false
+}
