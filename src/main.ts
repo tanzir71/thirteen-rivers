@@ -255,7 +255,7 @@ function step(){
  run.clockS+=STEP_S
  if(controls.use&&!used){used=true;use();if(hud.hidden)return}
  if(!controls.use)used=false
- traffic.tick(b,world,run,controls.use)
+ traffic.tick(b,world,run,controls.use,nearestDock(atlas,b))
  const s=stage(run),dock=nearestDock(atlas,b)
  fight.tick(b,run,world,traffic,controls,distance(dock,b)<LIFE.moorM)
  sea.tick(world,run,b,controls)
@@ -269,6 +269,7 @@ function step(){
  if(n.water===0)controls.turn*=LIFE.emptyWaterRatio
  if(run.job?.type==='cargo')controls.turn*=.85
  drive(b,controls,world,traffic.clear&&distance(dock,b)>120,engine*(s?.kind==='gates'&&run.jobClockS-run.stroke>FLEET.strokeS?.52:1)*(traffic.slow?.5:1)*(tow?.6:1)*(n.food<=0?LIFE.emptyFoodRatio:1),!n.fuel&&isFinite(BOATS[b.key].rangeM),sea.wind,-sea.wind*.6)
+ traffic.resolve(b,world,run)
  controls.turn=oldTurn
  consume(run,b,tow)
  if(s&&(stepJob(run,b,controls)||s.kind==='gates'&&race(run,b,s,world))&&(s.kind!=='escape'||fight.quiet>=COMBAT.quietS)){

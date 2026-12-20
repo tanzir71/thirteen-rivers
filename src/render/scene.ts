@@ -122,12 +122,10 @@ export class View{
  const p=nearest(x,z),mx=dock.x,mz=dock.z
  if(this.visible(mx,mz,80)){
  const ry=Math.atan2(mx-p.x,mz-p.z)
- if(dock.fuel===true)batch.put('fuel_barge',mx+20*Math.cos(ry),0,mz-20*Math.sin(ry),ry)
- if(dock.food)batch.put('tea_boat',mx-17*Math.cos(ry),0,mz+17*Math.sin(ry),ry)
  if(dock.water)batch.put('tube_well',mx-17*Math.sin(ry),1,mz-17*Math.cos(ry),ry)
- if(dock.kind==='market')for(let i=0;i<8;i++)batch.put('guava_boat',mx+Math.sin(i)*22,0,mz+Math.cos(i)*22,i)
- batch.put('ghat_steps',mx-15*Math.sin(ry),.1,mz-15*Math.cos(ry),ry)
- batch.put('terminal_pontoon',mx-10*Math.sin(ry),0,mz-10*Math.cos(ry),ry)
+
+ batch.put('ghat_steps',mx-28*Math.sin(ry),.1,mz-28*Math.cos(ry),ry)
+
  }
  for(let i=0;i<9;i++){
  const a=i*2.4+t*.085,r=16+hash(i,0)*18

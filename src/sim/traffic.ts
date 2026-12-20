@@ -1,21 +1,31 @@
 import models from '../../public/models/manifest.json'
 import routes from '../../public/world/routes.json'
 import bridges from '../../public/world/bridges.json'
-import {World,Point,distance,hash,clamp} from '../world/world'
-import {ARCADE as A,BOATS,drawScale,STEP_S as dt,DRIVE} from '../tuning'
+import {Site} from '../jobs/world'
+import {nearest,World,Point,distance,hash,clamp} from '../world/world'
+import {SEPARATION as S,ARCADE as A,BOATS,drawScale,STEP_S as dt,DRIVE} from '../tuning'
 import {act,Run} from '../jobs/run'
 import {Boat} from './boat'
 
 export const sizes=Object.fromEntries(models.map(m=>[m.name,{w:m.size.width_x*(drawScale[m.name]||1)*A.hullScale/2,l:m.size.length_z*(drawScale[m.name]||1)*A.hullScale/2}]))
 export type Body=Point&{yaw:number,key:string}
-export function gap(a:Body,b:Body){
- // Separating axes of two waterline rectangles.
+type Normal={x:number,z:number}
+// Return the separation and, on contact, the axis that moves a out of b.
+// Traffic reserves its entire drawn footprint. Player damage uses the 80% waterline.
+export function gap(a:Body,b:Body,scale=1,out?:Normal){
  const p=sizes[a.key],q=sizes[b.key],dx=a.x-b.x,dz=a.z-b.z
  const c=Math.abs(Math.cos(a.yaw-b.yaw)),s=Math.abs(Math.sin(a.yaw-b.yaw))
- return Math.max(Math.abs(dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw))-p.l-c*q.l-s*q.w,
- Math.abs(dx*Math.cos(a.yaw)-dz*Math.sin(a.yaw))-p.w-c*q.w-s*q.l,
- Math.abs(dx*Math.sin(b.yaw)+dz*Math.cos(b.yaw))-q.l-c*p.l-s*p.w,
- Math.abs(dx*Math.cos(b.yaw)-dz*Math.sin(b.yaw))-q.w-c*p.w-s*p.l)
+ const ax=Math.sin(a.yaw),az=Math.cos(a.yaw),bx=Math.sin(b.yaw),bz=Math.cos(b.yaw)
+ const u=dx*ax+dz*az,v=dx*az-dz*ax,m=dx*bx+dz*bz,n=dx*bz-dz*bx
+ const U=Math.abs(u)-scale*(p.l+c*q.l+s*q.w),V=Math.abs(v)-scale*(p.w+c*q.w+s*q.l)
+ const M=Math.abs(m)-scale*(q.l+c*p.l+s*p.w),N=Math.abs(n)-scale*(q.w+c*p.w+s*p.l)
+ const best=Math.max(U,V,M,N)
+ if(out){
+ const sign=(best===U?u:best===V?v:best===M?m:n)<0?-1:1
+ out.x=sign*(best===U?ax:best===V?az:best===M?bx:bz)
+ out.z=sign*(best===U?az:best===V?-ax:best===M?bz:-bx)
+ }
+ return best
 }
 const paths=routes.map(r=>{
  let length=0
@@ -31,7 +41,7 @@ const piers=bridges.flatMap(b=>{
  return Array.from({length:n+1},(_,i)=>({x:x+dx*i/n,z:z+dz*i/n,key:'bridge_pier',yaw:Math.atan2(dx,dz),span:i===n?'':b.style.includes('truss')?'bridge_span_truss':'bridge_span_girder',len:b.lengthM/n}))
 })
 function hazard(body:Body){
- return {...body,age:0,speed:0,route:-1,along:0,side:1,lane:0,min:Infinity,passed:false,hit:false,span:'',len:0}
+ return {...body,age:0,speed:0,route:-1,along:0,side:1,lane:0,berth:false,wait:0,velocity:0,touch:false,min:Infinity,passed:false,hit:false,span:'',len:0}
 }
 export type Hazard=ReturnType<typeof hazard>
 function position(h:Hazard,w:World){
@@ -50,11 +60,120 @@ export class Traffic{
  items=new Map<string,Hazard>()
  refresh=0;immune=A.reactS;clear=true;fouled=0;warning:Hazard|null=null;slow=false
  message='';until=0
+ private normal={x:0,z:0}
+ private solid:Hazard[]=[]
+ private berthId=-1
+ private first=true
+ // Reject overlaps at creation and before committing any movement, even across different route IDs.
+ private free(h:Hazard,pad:number){
+ const size=sizes[h.key]
+ for(const other of this.solid){
+ if(h===other)continue
+ const q=sizes[other.key],d=(size.l+size.w+q.l+q.w)/A.hullScale+pad
+ if(Math.abs(h.x-other.x)>d||Math.abs(h.z-other.z)>d)continue
+ if(gap(h,other,1/A.hullScale)<pad)return false
+ }
+ return true
+ }
+ private dock(d:Site,b:Boat,w:World){
+ if(d.id===this.berthId||distance(d,b)>A.spawnM)return
+ this.berthId=d.id
+ const p=nearest(d.x,d.z),a=Math.atan2(d.x-p.x,d.z-p.z)
+ const add=(key:string,side:number,offset:number,i=0)=>{
+ const x=d.x+side*Math.cos(a)-offset*Math.sin(a),z=d.z-side*Math.sin(a)-offset*Math.cos(a)
+ const id='dock'+d.id+key+i
+ if(this.items.has(id))return
+ const h=hazard({x,z,key,yaw:a})
+ h.berth=true
+ if(gap(h,b,1/A.hullScale)<1||!this.free(h,.3))return
+ if(key!=='terminal_pontoon'&&w.shore(x,z)<1)return
+ this.items.set(id,h);this.solid.push(h)
+ }
+ add('terminal_pontoon',0,17)
+ if(d.fuel===true)add('fuel_barge',18,10)
+ if(d.food)add('tea_boat',-17,11)
+ if(d.kind==='market')for(let i=0;i<8;i++)add('guava_boat',i*6-21,-21,i)
+ }
+ private advance(h:Hazard,w:World,b:Boat){
+ const x=h.x,z=h.z,a=h.yaw,old=h.along
+ const r=paths[h.route]
+ const step=h.speed*dt
+ h.along+=step*h.side
+ if(h.along<0||h.along>r.length)return false
+ // Look ahead along the centre line. Never jump sideways when a segment turns.
+ const next=h.along
+ h.along=clamp(next+S.lookM*h.side,0,r.length)
+ position(h,w)
+ const target=Math.atan2(h.x-x,h.z-z)
+ h.along=next
+ const da=Math.atan2(Math.sin(target-a),Math.cos(target-a))
+ const maxTurn=S.turnRadS*dt
+ const size=sizes[h.key]
+ for(let attempt=0;attempt<3;attempt++){
+ const yaw=a+(attempt===0?clamp(da,-maxTurn,maxTurn):attempt===1?-maxTurn:maxTurn)
+ const fx=Math.sin(yaw),fz=Math.cos(yaw)
+ const look=h.speed*S.followingS
+ h.x=x+fx*(step+look);h.z=z+fz*(step+look);h.yaw=yaw
+ if(w.shore(h.x+fx*size.l,h.z+fz*size.l)<size.w||!this.free(h,S.laneGapM))continue
+ h.x=x+fx*step;h.z=z+fz*step
+ if(!this.free(h,S.laneGapM))continue
+ if(gap(h,b)<0&&w.shore(b.x+fx,b.z+fz)<2)continue
+ h.wait=0;h.velocity=h.speed
+ return true
+ }
+ h.x=x;h.z=z;h.yaw=a;h.along=old;h.velocity=0;h.wait+=dt
+ // A queued vessel waits for the right of way. Retire it only beyond the visible river.
+ return h.wait<10||distance(h,b)<A.spawnM
+ }
+ resolve(b:Boat,w:World,run:Run){
+ const n=this.normal
+ for(let pass=0;pass<3;pass++){
+ let corrected=false
+ for(const h of this.items.values()){
+ const p=sizes[b.key],q=sizes[h.key]
+ const reach=p.l+p.w+q.l+q.w+S.releaseM
+ if(Math.abs(h.x-b.x)>reach||Math.abs(h.z-b.z)>reach){h.touch=false;continue}
+ const sep=gap(b,h,1,n)
+ if(sep>S.releaseM)h.touch=false
+ if(sep>=0)continue
+ if(h.key==='hyacinth_mat'){this.slow=true;continue}
+ if(h.key==='net_floats'){
+ if(!h.hit&&h.age>=A.reactS){this.fouled=A.cutS;h.hit=true}
+ continue
+ }
+ const nx=n.x,nz=n.z,fx=Math.sin(b.yaw),fz=Math.cos(b.yaw)
+ const vx=b.speed*fx+b.slip*fz,vz=b.speed*fz-b.slip*fx
+ const moving=h.velocity*(nx*Math.sin(h.yaw)+nz*Math.cos(h.yaw))
+ const approach=Math.max(0,moving-vx*nx-vz*nz)
+ const X=b.x+nx*(S.contactM-sep),Z=b.z+nz*(S.contactM-sep)
+ if(w.depth(X,Z)>=BOATS[b.key].draughtM+.1){b.x=X;b.z=Z}
+ else {b.x=b.px;b.z=b.pz;b.yaw=b.prevYaw}
+ corrected=true
+ const crash=approach>BOATS[b.key].top*S.crashRatio&&Math.abs(nx*fx+nz*fz)>=Math.sin(S.scrapeDeg*Math.PI/180)
+ const hit=!h.touch&&h.age>=A.reactS&&this.immune<=0&&approach>S.slowMps
+ h.touch=true;h.hit=true
+ // Remove inward speed but preserve the tangent so steering or reversing frees the boat.
+ const impulse=Math.max(0,-vx*nx-vz*nz)+(hit&&crash?.16*approach:0)
+ b.speed=(b.speed+impulse*(fx*nx+fz*nz))*(hit?.75:1)
+ b.slip=(b.slip+impulse*(fz*nx-fx*nz))*(hit?.75:1)
+ if(!hit)continue
+ const loss=(crash?A.crashLoss:A.scrapeLoss)*(b.key==='bulkhead'?.45:1)
+ run.needs.hull=Math.max(0,run.needs.hull-loss);run.streak=1;this.immune=A.invulnerableS
+ this.notify((crash?'Crash':'Scrape')+' −'+Math.round(loss*100)+' hull',run.clockS)
+ }
+ if(!corrected)break
+ }
+ b.moved=Math.hypot(b.x-b.px,b.z-b.pz)
+ }
  notify(t:string,clock:number){this.message=t;this.until=clock+A.tagS}
- spawn(b:Boat,w:World,run:Run){
+ spawn(b:Boat,w:World,run:Run,dock:Site){
  const x=b.x,z=b.z
  for(const [id,h] of this.items)if(distance(h,b)>A.dropM)this.items.delete(id)
  for(const [i,p] of piers.entries())if(distance(p,b)<A.spawnM&&!this.items.has('p'+i))this.items.set('p'+i,{...hazard(p),span:p.span,len:p.len})
+ this.solid.length=0
+ for(const h of this.items.values())if(h.route>=0||h.key==='bridge_pier'||h.berth)this.solid.push(h)
+ if(distance(dock,b)>A.dropM)this.berthId=-1
+ this.dock(dock,b,w)
  const grid=A.stemsM
  for(let i=Math.floor((x-A.spawnM)/grid);i<=(x+A.spawnM)/grid;i++)for(let j=Math.floor((z-A.spawnM)/grid);j<=(z+A.spawnM)/grid;j++){
  const id=i+'_'+j
@@ -90,13 +209,16 @@ export class Traffic{
  const key=side>0&&hash(i,n)>.45?fleet[r.type]||'sampan':hash(n,i,2)>.52?'engine_nouka':'dingi'
  const h=hazard({x,z,key,yaw:0})
  Object.assign(h,{speed,route:i,along,side,lane:10+hash(n,i,4)*28})
- if(position(h,w)&&distance(h,b)>sizes[key].l+16&&distance(h,b)<A.spawnM)this.items.set(id,h)
+ if(!position(h,w)||distance(h,b)>=A.spawnM||gap(h,b,1/A.hullScale)<S.spawnClearM)continue
+ if(!this.first&&distance(h,b)<A.spawnM-36)continue
+ if(!this.free(h,S.laneGapM))continue
+ h.velocity=speed;this.items.set(id,h);this.solid.push(h)
  }
  }
  }
  }
- tick(b:Boat,w:World,run:Run,cut:boolean){
- if((this.refresh-=dt)<=0){this.spawn(b,w,run);this.refresh=1}
+ tick(b:Boat,w:World,run:Run,cut:boolean,dock:Site){
+ if((this.refresh-=dt)<=0){this.spawn(b,w,run,dock);this.first=false;this.refresh=1}
  this.immune-=dt;this.slow=false;this.warning=null;this.clear=true
  if(cut&&this.fouled>0)this.fouled=Math.max(0,this.fouled-dt)
  const fx=Math.sin(b.yaw),fz=Math.cos(b.yaw)
@@ -104,8 +226,7 @@ export class Traffic{
  for(const [id,h] of this.items){
  h.age+=dt
  if(h.route>=0){
- h.along+=h.speed*dt*h.side
- if(!position(h,w)){this.items.delete(id);continue}
+ if(!this.advance(h,w,b)){this.items.delete(id);this.solid.splice(this.solid.indexOf(h),1);continue}
  }
  const dx=h.x-b.x,dz=h.z-b.z,d=Math.hypot(dx,dz),along=dx*fx+dz*fz,across=dx*fz-dz*fx
  const big=h.route>=0||h.key==='bridge_pier'
@@ -122,15 +243,7 @@ export class Traffic{
  }
  continue
  }
- if(h.key==='hyacinth_mat'){this.slow=true;continue}
- if(h.age<A.reactS||this.immune>0||h.hit)continue
- h.hit=true
- if(h.key==='net_floats'){this.fouled=A.cutS;continue}
- const crash=Math.abs(b.speed)>BOATS[b.key].top*.6&&Math.abs(along)>Math.abs(across)*.58
- const loss=(crash?A.crashLoss:A.scrapeLoss)*(b.key==='bulkhead'?.45:1)
- run.needs.hull=Math.max(0,run.needs.hull-loss);run.streak=1
- b.speed*=crash?-.18:.75;this.immune=A.invulnerableS
- this.notify((crash?'Crash':'Scrape')+' −'+Math.round(loss*100)+' hull',run.clockS)
+ if(h.key==='hyacinth_mat')this.slow=true
  }
  }
 }

@@ -49,3 +49,11 @@ Added both majhis, seeded new runs, four seasons, 62 linked starting places and 
 The strict build and local production play check passed without console errors.
 
 Next up is sound, controls, offline play, responsive layouts and PNG exports.
+
+## 6.1 · Separate traffic hulls and improve English search metadata
+
+Responded to two overlapping launches. Reserve full scaled footprints at spawn and before movement across all routes, smooth route turns, keep clear of piers and moored boats, and separate the player along the collision normal with tangential sliding. Damage follows closing speed and angle with a cooldown. Changed the English document title, search description, canonical and share metadata. In-game bilingual place names stay intact.
+
+The strict build and local production play check passed without console errors.
+
+Next up is the remainder of milestone 7 and collision regression checks in milestone 8.
