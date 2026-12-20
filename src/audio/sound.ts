@@ -1,4 +1,4 @@
-import { Boat } from '../sim/boat'
+import { Boat, Input } from '../sim/boat'
 import { Run } from '../jobs/run'
 import { hour, night } from '../sim/needs'
 import { Combat } from '../sim/combat'
@@ -16,6 +16,9 @@ export class Sound {
   lastShot = 0
   gun = 0
   next = 0
+  private throttleEngaged = false
+  private nextEngineS = 0
+  private engine?: { source: AudioBufferSourceNode; gain: AudioParam }
   init() {
     if (!this.context && typeof AudioContext !== 'undefined') this.context = new AudioContext()
     if (this.context?.state === 'suspended') void this.context.resume().catch(() => {})
@@ -68,7 +71,64 @@ export class Sound {
       })
       .catch(() => {})
   }
+  updateEngine(b: Boat, r: Run, input: Input) {
+    const c = this.context
+    if (!c || c.state !== 'running') return
+    const spec = BOATS[b.key],
+      cue = AUDIO.engine
+    const powered =
+      prefs.effects &&
+      r.needs.fuel > 0 &&
+      Number.isFinite(spec.rangeM) &&
+      !input.brake &&
+      (input.cruise || Math.abs(input.throttle) >= cue.minThrottle)
+    if (!powered) return this.stopEngine()
+    // Only a fresh throttle press can play the cue. Holding cruise past the
+    // cooldown or tapping repeatedly during it must not queue another sound.
+    if (this.throttleEngaged) return
+    this.throttleEngaged = true
+    if (c.currentTime < this.nextEngineS) return
+    const source = c.createBufferSource()
+    const volume = c.createGain()
+    const gain = volume.gain
+    this.engine = { source, gain }
+    this.load('diesel')
+      .then((buffer) => {
+        if (this.engine?.source !== source) return
+        const now = c.currentTime,
+          end = now + cue.durationS
+        this.nextEngineS = now + cue.cooldownS
+        source.buffer = buffer
+        source.playbackRate.value = cue.baseRate + spec.top * cue.ratePerMps
+        source.connect(volume).connect(c.destination)
+        gain.setValueAtTime(0, now)
+        gain.linearRampToValueAtTime(cue.gain, now + cue.attackS)
+        gain.setValueAtTime(cue.gain, end - cue.fadeS)
+        gain.linearRampToValueAtTime(0, end)
+        source.start(now)
+        source.stop(end)
+        source.onended = () => {
+          if (this.engine?.source === source) this.engine = undefined
+        }
+      })
+      .catch(() => {})
+  }
+  stopEngine(immediate = false) {
+    this.throttleEngaged = false
+    const active = this.engine
+    this.engine = undefined
+    if (!active?.source.buffer) return
+    const { source, gain } = active
+    const now = source.context.currentTime
+    const end = now + (immediate ? 0 : AUDIO.engine.releaseS)
+    const level = gain.value
+    gain.cancelScheduledValues(now)
+    gain.setValueAtTime(level, now)
+    gain.linearRampToValueAtTime(0, end)
+    source.stop(end)
+  }
   mute() {
+    this.stopEngine(true)
     for (const [key] of this.loops) this.loop(key, 0)
     if (this.context?.state === 'running') void this.context.suspend().catch(() => {})
   }
@@ -88,11 +148,6 @@ export class Sound {
     this.loop('water', fx * (0.14 + v * 0.24))
     this.loop('market', near ? fx * 0.17 : 0)
     this.loop('rain', rain ? fx * 0.33 : 0)
-    this.loop(
-      'diesel',
-      r.needs.fuel && Number.isFinite(BOATS[b.key].rangeM) ? fx * (0.04 + v * 0.17) : 0,
-      0.62 + BOATS[b.key].top * 0.021 + v * 0.4,
-    )
     if (fx && t.warning?.route !== undefined && t.warning.route >= 0 && c.currentTime - this.lastHorn > 9) {
       this.lastHorn = c.currentTime
       this.once('horn', 0.23)

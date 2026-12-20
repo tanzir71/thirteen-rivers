@@ -612,6 +612,7 @@ function step() {
 function frame(now: number) {
   requestAnimationFrame(frame)
   if (hud.hidden) {
+    sound.stopEngine()
     if (filling && el('balance')) {
       timer.update(now)
       for (let i = 0; i < Math.min(timer.getDelta(), 0.1) / STEP_S; i++)
@@ -630,6 +631,7 @@ function frame(now: number) {
   }
   if (hud.hidden) return
   world.stream(b.x, b.z, b.yaw)
+  sound.updateEngine(b, run, controls)
   if (now - launchedAt > 2300)
     sound.update(b, run, fight, traffic, sea.rain, distance(nearestDock(atlas, b), b) < 100)
   const mood = lighting(run, sea)

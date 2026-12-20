@@ -27,7 +27,7 @@ Music generated for Thirteen Rivers with Suno v6.1 in the owner's Thirteen River
 - Chase · The Narrow Crossing · 3:16
 - Storm · South of Kuakata · 3:30
 
-Field recordings from Wikimedia Commons. Converted to mono MP3. Ambient loops use up to the first 25 seconds. The gunshot is a short faded excerpt. The azan is the complete recording, played quietly near towns.
+Field recordings from Wikimedia Commons. Converted to mono MP3. Ambient loops use up to the first 25 seconds. The diesel cue uses a short excerpt starting 14.8 seconds into the previous 25-second sample, with fades applied in the game. The gunshot is a short faded excerpt. The azan is the complete recording, played quietly near towns.
 
 - Water · Waves by Dsw4 · Public domain · https://commons.wikimedia.org/wiki/File:Waves.ogg
 - Rain · Rain and thunder by Caesar · Public domain · https://commons.wikimedia.org/wiki/File:Rain_and_thunder.ogg

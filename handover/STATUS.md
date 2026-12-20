@@ -99,3 +99,11 @@ Desktop and 844 × 390 Chrome sessions each played for 60 seconds at 60 fps here
 Physical Android, iPhone, native Safari and sustained performance on a mid-range phone still need device checks. No Bangla reader review was available. Map dimensions and the simple ferry, shore, race and crew treatments remain as described above. The route sample measures navigable depth under the camera, not pixels after props and HUD are drawn.
 
 Next release checks are real-device play and language review.
+
+## 8.4 · Quieter engine starts
+
+Replaced the continuous diesel loop with a quieter 2.8-second cue when the throttle engages. The cue fades out on release or braking and stops in menus. Holding throttle or cruise never repeats it. A new press can trigger the sound after 15 seconds. Motorless boats and boats without fuel stay silent.
+
+The strict build, desktop and touch play checks, 12 simulation tests and mission harness passed. The Chrome check in `node tests/engine.mjs` measured a single 2.8-second start, no repeats on rapid taps or sustained cruise, then a separate reverse start that faded out on release.
+
+Next up is player feedback on the balance of the diesel sound with water and music.

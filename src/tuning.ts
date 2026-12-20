@@ -378,5 +378,20 @@ export const SEPARATION = {
   bankSamples: 3,
   spawnClearM: 32,
 }
-export const AUDIO = { shot: 0.16, music: 0.29, fadeS: 1.45 }
+export const AUDIO = {
+  shot: 0.16,
+  music: 0.29,
+  fadeS: 1.45,
+  engine: {
+    gain: 0.11,
+    durationS: 2.8,
+    cooldownS: 15,
+    attackS: 0.18,
+    fadeS: 1.4,
+    releaseS: 0.16,
+    minThrottle: 0.1,
+    baseRate: 0.66,
+    ratePerMps: 0.018,
+  },
+}
 export const DETAIL = { middleM: 58, farM: 98, middleGridM: 0.65, farGridM: 1.5 }
