@@ -89,3 +89,13 @@ Updated the GitHub description, project link and topics. Added a captured sailin
 The player can now sight a raft anywhere in the camera frame. Foam warnings stay at sea. The jetty prompt uses the same reach as the boarding check. Gate bearings follow the new gate, the race uses the offered number of rivals, and pressing the stroke button no longer applies the brake. Patrols let the boat keep retreating after the grace period. Build and desktop play passed.
 
 Next up is the final browser pass.
+
+## 8.3 · Final play checks
+
+The strict build includes the simulation and scenario tests. Ran all 12 simulation tests, the full reference job harness, 29 camera route checks, a phone-sized dock-to-delivery and resume flow, and saved scenarios for boarding, camp, rafts, race, boat loss and the end screen. The flow closes the tab on the delivery leg. It does not sail the whole route to Chandpur. The expanded traffic check includes 20,880 pairs of passenger launches, with 6,400 where both are moving. The speedboat test checks reaction time at cruise. Rescue rafts, stranded dingis and camp jetties have physical contact without collision damage. Long place signs wrap clear of mission text on landscape phones.
+
+Desktop and 844 × 390 Chrome sessions each played for 60 seconds at 60 fps here, reloaded and resumed. Measured peaks were 87 draw calls and 120,582 triangles on desktop, 100 and 139,262 at phone size. First play measured 4,839,090 bytes locally in Chrome. Firefox measured the same alone. A slower Firefox capture under simultaneous browser load included about 3 MB of background downloads. Edge resumed offline. Short play and resume sessions passed in Firefox and Playwright WebKit, including a phone-sized WebKit run.
+
+Physical Android, iPhone, native Safari and sustained performance on a mid-range phone still need device checks. No Bangla reader review was available. Map dimensions and the simple ferry, shore, race and crew treatments remain as described above. The route sample measures navigable depth under the camera, not pixels after props and HUD are drawn.
+
+Next release checks are real-device play and language review.

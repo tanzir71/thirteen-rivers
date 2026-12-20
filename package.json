@@ -1,1 +1,27 @@
-{"name":"thirteen-rivers","private":true,"type":"module","scripts":{"test":"tsx --test tests/*.test.ts && tsx tests/missions.mjs","play":"node tests/browser.mjs","routes":"tsx tests/routes.ts","build":"tsc --noEmit && vite build && node tools/offline.mjs","dev":"vite","preview":"vite preview","flows":"node tests/flows.mjs"},"dependencies":{"three":"0.187.0"},"devDependencies":{"@types/node":"^26.6.12","@types/three":"^0.187.0","playwright":"^1.66.1","prettier":"^3.10.3","tsx":"^4.23.16","typescript":"^7.1.2","vite":"^8.4.4"}}
+{
+  "name": "thirteen-rivers",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsx --test tests/*.test.ts && tsx tests/missions.mjs",
+    "play": "node tests/browser.mjs",
+    "routes": "tsx tests/routes.ts",
+    "build": "tsc --noEmit && vite build && node tools/offline.mjs",
+    "dev": "vite",
+    "preview": "vite preview",
+    "flows": "node tests/flows.mjs",
+    "scenarios": "tsx tests/scenarios.ts"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

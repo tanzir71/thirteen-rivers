@@ -16,17 +16,17 @@ A run lasts until you lose your third boat or end it yourself. Progress stays in
 
 ## Controls
 
-| Action | Keyboard and mouse | Touch |
-| --- | --- | --- |
-| Steer | A / D or arrow keys | Drag the left stick |
-| Accelerate or reverse | W / S | Hold Go or drag down |
-| Cruise | Shift | Double-tap Go |
-| Brake or hold alongside | Space | Pull the stick down |
-| Moor, load or throw a line | E | Use the action button |
-| Open the chart | M | Tap the small map |
-| Bail water | B | Hold Bail |
-| Fire with soldiers aboard | F or aim and click | Hold Fire |
-| Pause | Esc | Tap Pause |
+| Action                     | Keyboard and mouse  | Touch                 |
+| -------------------------- | ------------------- | --------------------- |
+| Steer                      | A / D or arrow keys | Drag the left stick   |
+| Accelerate or reverse      | W / S               | Hold Go or drag down  |
+| Cruise                     | Shift               | Double-tap Go         |
+| Brake or hold alongside    | Space               | Pull the stick down   |
+| Moor, load or throw a line | E                   | Use the action button |
+| Open the chart             | M                   | Tap the small map     |
+| Bail water                 | B                   | Hold Bail             |
+| Fire with soldiers aboard  | F or aim and click  | Hold Fire             |
+| Pause                      | Esc                 | Tap Pause             |
 
 ## About me
 
@@ -49,7 +49,7 @@ npm run routes
 npm run preview -- --host 127.0.0.1 --port 7313
 ```
 
-With the preview running and Chrome installed, run `npm run play` and `npm run flows` in another terminal. The first checks desktop and phone-sized play sessions. The second checks dock services, mid-job recovery, the share card and blocked storage.
+With the preview running and Chrome installed, run `npm run play` and `npm run flows` in another terminal. The first checks desktop and phone-sized play sessions. The second checks dock services, mid-job recovery, the share card and blocked storage. Run `npm run scenarios` to exercise rescues, boat races and sinking with saved games.
 
 GitHub Pages serves the static [docs](docs) directory on `main`. The build uses relative URLs so the game can run from a subdirectory.
 
