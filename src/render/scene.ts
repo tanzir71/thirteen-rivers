@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {World,nearest,clamp,hash} from '../world/world'
+import {follow} from '../world/framing'
+import {World,hash} from '../world/world'
 import {CAMERA} from '../tuning'
 import {Combat} from '../sim/combat'
 import {drawCombat} from './combat'
@@ -86,18 +87,7 @@ export class View{
  }
  }
  camera(x:number,z:number,b:Boat,dt:number){
- let ax=0,az=0,total=0,wide=true
- for(let i=0;i<12;i++){
- const u=Math.sin(i*Math.PI/6),v=Math.cos(i*Math.PI/6)
- const s=clamp(this.w.shore(x+u*45,z+v*45)/40)
- ax+=u*s;az+=v*s;total+=s
- if(this.w.shore(x+u*115,z+v*115)<30)wide=false
- }
- const k=1-Math.exp(-dt*CAMERA.followPerS),d=Math.min(CAMERA.leanM,Math.max(10,total*3))/Math.max(3,Math.hypot(ax,az))
- this.view+=((b.cruising?(wide?CAMERA.wideM:CAMERA.cruiseM):CAMERA.viewM)-this.view)*k
- const advance=Math.min(this.view*.18,b.speed*.85)
- this.cx+=(x+ax*d+advance*Math.sin(b.yaw)-this.cx)*k
- this.cz+=(z+az*d+advance*Math.cos(b.yaw)-this.cz)*k
+ follow(this,this.w,x,z,b,dt)
  const {cam,cx,cz,view,aspect}=this
  cam.left=-(cam.right=view*aspect/2);cam.bottom=-(cam.top=view/2);cam.updateProjectionMatrix()
  cam.position.set(cx+200,200,cz+200);cam.lookAt(cx,0,cz);cam.updateMatrixWorld()
@@ -120,13 +110,10 @@ export class View{
  for(const tile of this.tiles.values())for(const p of tile.props){
  if(this.visible(p.x,p.z))batch.prop(p.name,p.x,p.y,p.z,p.ry,p.s,Math.hypot(p.x-x,p.z-z))
  }
- const p=nearest(x,z),mx=dock.x,mz=dock.z
- if(this.visible(mx,mz,80)){
- const ry=Math.atan2(mx-p.x,mz-p.z)
- if(dock.water)batch.put('tube_well',mx-17*Math.sin(ry),1,mz-17*Math.cos(ry),ry)
-
- batch.put('ghat_steps',mx-28*Math.sin(ry),.1,mz-28*Math.cos(ry),ry)
-
+ const steps=traffic.steps
+ if(steps&&this.visible(steps.x,steps.z)){
+ batch.put('ghat_steps',steps.x,.1,steps.z,steps.yaw)
+ if(dock.water)batch.put('tube_well',steps.x-6*Math.sin(steps.yaw),1,steps.z-6*Math.cos(steps.yaw),steps.yaw)
  }
  for(let i=0;i<9;i++){
  const a=i*2.4+t*.085,r=16+hash(i,0)*18
@@ -135,6 +122,7 @@ export class View{
  for(const h of traffic.items.values()){
  if(!this.visible(h.x,h.z,32))continue
  batch.put(h.key,h.x,0,h.z,h.yaw,drawScale[h.key]||1)
+ if(h.key==='dingi'||h.key==='tea_boat'||h.key==='guava_boat')batch.put('fisherman',h.x-2*Math.sin(h.yaw),.24,h.z-2*Math.cos(h.yaw),h.yaw)
  if(h.span)batch.put(h.span,h.x+Math.sin(h.yaw)*h.len/2,12.9,h.z+Math.cos(h.yaw)*h.len/2,h.yaw,1,h.len/32)
  }
  const s=stage(run)

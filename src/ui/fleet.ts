@@ -44,7 +44,7 @@ export function yard(r:Run,d:Site){
  const spec=BOATS[k],own=r.owned.includes(k),price=own?0:spec.rent
  const available=canDrive(r,k)&&price<=r.money&&k!==r.boat&&!r.lost?.includes(k)
  const l=k===r.boat?'At the helm':r.lost?.includes(k)?'Lost':k==='baich_boat'?'Races only':!canDrive(r,k)?'Job '+spec.unlock:own?'Step across':'Hire · Tk '+price
- return `<button class="row g12 p-${k===r.boat?'pick':'line'} offer" ${available?'data-act="hire-'+k+'"':'disabled'}><img class="px" src="./img/boat_c_${k}.png"><span class="col g4"><span class="t-title">${label(k)}</span><span>${spec.cruise} m/s · ${spec.seats} seats · ${spec.draughtM} m draught</span>${bar(spec.cruise/34,C.teal)}</span><span>${l}</span></button>`
+ return `<button class="row g12 p-${k===r.boat?'pick':'line'} offer" ${available?'data-act="hire-'+k+'"':'disabled'}><img class="px" src="./img/boat_c_${k}.png"><span class="col g4"><span class="t-title">${label(k)}</span><span>${spec.cruise} m/s · ${spec.seats} ${spec.seats===1?'seat':'seats'} · ${spec.draughtM} m draught</span>${bar(spec.cruise/34,C.teal)}</span><span>${l}</span></button>`
  }).join(''))
 }
 export function ferries(r:Run,a:Atlas){

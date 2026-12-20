@@ -1,13 +1,12 @@
-import models from '../../public/models/manifest.json'
 import routes from '../../public/world/routes.json'
 import bridges from '../../public/world/bridges.json'
 import {Site} from '../jobs/world'
 import {nearest,World,Point,distance,hash,clamp} from '../world/world'
-import {SEPARATION as S,ARCADE as A,BOATS,drawScale,STEP_S as dt,DRIVE} from '../tuning'
+import {SEPARATION as S,ARCADE as A,BOATS,STEP_S as dt,DRIVE} from '../tuning'
 import {act,Run} from '../jobs/run'
-import {Boat} from './boat'
+import {Boat,sizes,navigable} from './boat'
 
-export const sizes=Object.fromEntries(models.map(m=>[m.name,{w:m.size.width_x*(drawScale[m.name]||1)*A.hullScale/2,l:m.size.length_z*(drawScale[m.name]||1)*A.hullScale/2}]))
+
 export type Body=Point&{yaw:number,key:string}
 type Normal={x:number,z:number}
 // Return the separation and, on contact, the axis that moves a out of b.
@@ -26,6 +25,29 @@ export function gap(a:Body,b:Body,scale=1,out?:Normal){
  out.z=sign*(best===U?az:best===V?-ax:best===M?bz:-bx)
  }
  return best
+}
+// Find the common time interval in which all four projections overlap.
+// This catches crossing, overtaking and reversing boats, not just head-on traffic.
+export function contactTime(b:Boat,h:Hazard){
+ const a=sizes[b.key],q=sizes[h.key],dx=h.x-b.x,dz=h.z-b.z
+ const ax=Math.sin(b.yaw),az=Math.cos(b.yaw),bx=Math.sin(h.yaw),bz=Math.cos(h.yaw)
+ const c=Math.abs(ax*bx+az*bz),s=Math.abs(ax*bz-az*bx)
+ const vx=b.speed*ax+b.slip*az-h.velocity*bx,vz=b.speed*az-b.slip*ax-h.velocity*bz
+ let entry=0,exit=A.warningS
+ for(let i=0;i<4;i++){
+ const x=i===0?ax:i===1?az:i===2?bx:bz
+ const z=i===0?az:i===1?-ax:i===2?bz:-bx
+ const radius=i===0?a.l+c*q.l+s*q.w:i===1?a.w+c*q.w+s*q.l:i===2?q.l+c*a.l+s*a.w:q.w+c*a.w+s*a.l
+ const d=x*dx+z*dz,v=x*vx+z*vz
+ if(Math.abs(v)<1e-6){
+ if(Math.abs(d)>radius)return Infinity
+ continue
+ }
+ const mid=d/v,half=radius/Math.abs(v)
+ entry=Math.max(entry,mid-half);exit=Math.min(exit,mid+half)
+ if(entry>exit)return Infinity
+ }
+ return entry
 }
 const paths=routes.map(r=>{
  let length=0
@@ -62,6 +84,7 @@ export class Traffic{
  message='';until=0
  private normal={x:0,z:0}
  private solid:Hazard[]=[]
+ steps?:Point&{yaw:number}
  private berthId=-1
  private first=true
  // Reject overlaps at creation and before committing any movement, even across different route IDs.
@@ -79,19 +102,35 @@ export class Traffic{
  if(d.id===this.berthId||distance(d,b)>A.spawnM)return
  this.berthId=d.id
  const p=nearest(d.x,d.z),a=Math.atan2(d.x-p.x,d.z-p.z)
- const add=(key:string,side:number,offset:number,i=0)=>{
+ // The chart mooring is in navigable water. Attach shore props to the nearest real bank.
+ this.steps=undefined
+ let best=Infinity
+ for(let i=0;i<24;i++){
+ const yaw=i*Math.PI/12
+ for(let r=2;r<=Math.min(best,120);r+=2){
+ const x=d.x-r*Math.sin(yaw),z=d.z-r*Math.cos(yaw)
+ if(w.shore(x,z)<=0){this.steps={x,z,yaw};best=r;break}
+ }
+ }
+ const add=(key:string,side:number,offset:number,i=0,yaw=a)=>{
  const x=d.x+side*Math.cos(a)-offset*Math.sin(a),z=d.z-side*Math.sin(a)-offset*Math.cos(a)
  const id='dock'+d.id+key+i
  if(this.items.has(id))return
- const h=hazard({x,z,key,yaw:a})
+ const h=hazard({x,z,key,yaw})
  h.berth=true
  if(gap(h,b,1/A.hullScale)<1||!this.free(h,.3))return
- if(key!=='terminal_pontoon'&&w.shore(x,z)<1)return
+ const {w:beam,l}=sizes[key]
+ for(const t of [-l,0,l])if(w.shore(x+t*Math.sin(yaw),z+t*Math.cos(yaw))<beam)return
  this.items.set(id,h);this.solid.push(h)
  }
  add('terminal_pontoon',0,17)
  if(d.fuel===true)add('fuel_barge',18,10)
  if(d.food)add('tea_boat',-17,11)
+ if(d.key==='sadarghat'||d.key==='barishal'){
+ add('passenger_launch',-42,-5,0,a-.36)
+ add('passenger_launch',-59,22,1,a-.36)
+ for(let i=0;i<8;i++)add('dingi',i%2?-26:26,54-i*14,i,a+i*.32)
+ }
  if(d.kind==='market')for(let i=0;i<8;i++)add('guava_boat',i*6-21,-21,i)
  }
  private advance(h:Hazard,w:World,b:Boat){
@@ -146,7 +185,7 @@ export class Traffic{
  const moving=h.velocity*(nx*Math.sin(h.yaw)+nz*Math.cos(h.yaw))
  const approach=Math.max(0,moving-vx*nx-vz*nz)
  const X=b.x+nx*(S.contactM-sep),Z=b.z+nz*(S.contactM-sep)
- if(w.depth(X,Z)>=BOATS[b.key].draughtM+.1){b.x=X;b.z=Z}
+ if(navigable(w,b,X,Z,b.speed)){b.x=X;b.z=Z}
  else {b.x=b.px;b.z=b.pz;b.yaw=b.prevYaw}
  corrected=true
  const crash=approach>BOATS[b.key].top*S.crashRatio&&Math.abs(nx*fx+nz*fz)>=Math.sin(S.scrapeDeg*Math.PI/180)
@@ -172,7 +211,7 @@ export class Traffic{
  for(const [i,p] of piers.entries())if(distance(p,b)<A.spawnM&&!this.items.has('p'+i))this.items.set('p'+i,{...hazard(p),span:p.span,len:p.len})
  this.solid.length=0
  for(const h of this.items.values())if(h.route>=0||h.key==='bridge_pier'||h.berth)this.solid.push(h)
- if(distance(dock,b)>A.dropM)this.berthId=-1
+ if(distance(dock,b)>A.dropM){this.berthId=-1;this.steps=undefined}
  this.dock(dock,b,w)
  const grid=A.stemsM
  for(let i=Math.floor((x-A.spawnM)/grid);i<=(x+A.spawnM)/grid;i++)for(let j=Math.floor((z-A.spawnM)/grid);j<=(z+A.spawnM)/grid;j++){
@@ -187,7 +226,9 @@ export class Traffic{
  if(w.reg('waterType',X,Z)===9&&s<25)key='coral_rocks'
  if(w.reg('exposure',X,Z)>100&&dice>.22)continue
  if(Math.hypot(X-x,Z-z)<18||Math.abs((X-x)*Math.cos(b.yaw)-(Z-z)*Math.sin(b.yaw))<6&&Math.hypot(X-x,Z-z)<60)continue
- this.items.set(id,hazard({key,x:X,z:Z,yaw:dice*6.28}))
+ const h=hazard({key,x:X,z:Z,yaw:dice*6.28})
+ if(!this.first&&distance(h,b)<A.spawnM-36)continue
+ if(this.free(h,1)&&contactTime(b,h)>=A.reactS)this.items.set(id,h)
  }
  for(let i=0;i<paths.length;i++){
  const r=paths[i]
@@ -212,7 +253,9 @@ export class Traffic{
  if(!position(h,w)||distance(h,b)>=A.spawnM||gap(h,b,1/A.hullScale)<S.spawnClearM)continue
  if(!this.first&&distance(h,b)<A.spawnM-36)continue
  if(!this.free(h,S.laneGapM))continue
- h.velocity=speed;this.items.set(id,h);this.solid.push(h)
+ h.velocity=speed
+ if(contactTime(b,h)<A.reactS)continue
+ this.items.set(id,h);this.solid.push(h)
  }
  }
  }
@@ -231,9 +274,11 @@ export class Traffic{
  const dx=h.x-b.x,dz=h.z-b.z,d=Math.hypot(dx,dz),along=dx*fx+dz*fz,across=dx*fz-dz*fx
  const big=h.route>=0||h.key==='bridge_pier'
  if(d<DRIVE.clearM&&along>0&&(big||Math.abs(across)<9))this.clear=false
- if(d>160)continue
- const eta=(along-sizes[h.key].l)/Math.max(1,b.speed+h.speed)
- if(along>0&&eta<soon&&Math.abs(across)<sizes[h.key].l+9&&b.speed>3&&h.key!=='hyacinth_mat'){this.warning=h;soon=eta}
+ if(d>A.spawnM)continue
+ if(h.key!=='hyacinth_mat'&&!h.touch){
+ const eta=contactTime(b,h)
+ if(eta<soon&&eta>0){this.warning=h;soon=eta}
+ }
  if(d>sizes[h.key].l+sizes[h.key].w+sizes[b.key].l+8)continue
  const sep=gap(b,h)
  if(sep>0){

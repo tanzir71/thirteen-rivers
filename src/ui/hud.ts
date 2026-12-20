@@ -53,18 +53,19 @@ export function updateHUD(b:Boat,w:World,run:Run,traffic:Traffic){
  el('map').style.backgroundPosition=`calc(50% + ${928-b.x/32}px) calc(50% + ${1216-b.z/32}px)`
  el('arrow').style.transform=`rotate(${Math.PI-b.yaw}rad)`
 }
-let using=false,bailing=false
-el('action').onpointerdown=e=>{el('action').setPointerCapture(e.pointerId);using=true}
+let using=false,tap=false,bailing=false
+el('action').onpointerdown=e=>{el('action').setPointerCapture(e.pointerId);using=tap=true}
 el('action').onlostpointercapture=()=>using=false
 const down=new Set<string>()
 let steer=0,gas=0,hold=false,last=0
 export function release(){
- down.clear();steer=gas=0;hold=controls.cruise=false;el('knob').style.transform=''
+ down.clear();using=tap=bailing=false;steer=gas=0;hold=controls.cruise=false;el('knob').style.transform=''
 }
 addEventListener('blur',release)
 addEventListener('keydown',e=>{
  if(hud.hidden)return
  down.add(codeFor(e.code))
+ if(codeFor(e.code)==='KeyE'&&!e.repeat)tap=true
  if(codeFor(e.code).startsWith('Shift')&&!e.repeat)controls.cruise=!controls.cruise
 })
 addEventListener('keyup',e=>down.delete(codeFor(e.code)))
@@ -100,8 +101,8 @@ export function poll(){
  const ax=game?.axes[2]||0,az=game?.axes[3]||0
  aim.manual=aim.mouse||Math.hypot(ax,az)>.3
  if(aim.manual&&!aim.mouse)aim.yaw=Math.atan2(ax+az*1.732,-ax+az*1.732)
- controls.use=using||down.has('KeyE')||!!game?.buttons[2]?.pressed
- controls.brake=hold||down.has('Space')||!!game?.buttons[0]?.pressed
+ controls.use=tap||using||down.has('KeyE')||!!game?.buttons[2]?.pressed
+ tap=false;controls.brake=hold||down.has('Space')||!!game?.buttons[0]?.pressed
  if(controls.throttle<0||controls.brake)controls.cruise=false
 }
 export function bindBail(){

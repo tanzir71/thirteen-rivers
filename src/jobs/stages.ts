@@ -2,7 +2,7 @@ import {Run,Stage,Job,offersFor,act} from './run'
 import {Atlas,Site} from './world'
 import {Boat,Input} from '../sim/boat'
 import {distance} from '../world/world'
-import {SEA,COMBAT,LIFE,STEP_S as dt} from '../tuning'
+import {FIRE,SEA,COMBAT,LIFE,STEP_S as dt} from '../tuning'
 const enabled=['passengers','cargo','tow','patient','fish_run','relief','hostage_rescue','sea_rescue','race']
 export function jobs(atlas:Atlas,r:Run){
  const jobs:Job[]=[]
@@ -50,6 +50,15 @@ export function stepJob(run:Run,b:Boat,input:Input){
  if(s.kind==='reach')return true
  if(Math.abs(b.speed)>LIFE.boardMps||(!input.brake&&!input.use))return false
  run.stageProgress+=dt
+ if(s.kind==='board'&&s.p.who==='soldiers'){
+ const boarded=Math.floor(run.stageProgress/LIFE.boardS)
+ const arrived=boarded-(run.boardedHere||0)
+ if(arrived>0){
+ run.aboard.rounds+=arrived*FIRE.roundsPerSoldier
+ run.aboard.soldiers+=arrived
+ run.boardedHere=boarded
+ }
+ }
  return run.stageProgress>=duration(s)
 }
 export function finishStage(run:Run,s:Stage,atlas:Atlas){

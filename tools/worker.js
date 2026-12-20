@@ -40,6 +40,6 @@ self.addEventListener('fetch',e=>{
  try{const res=await fetch(r);if(res.ok)return res}catch{}
  return (await cache.match(url('index.html')))||Response.error()
  }
- return (await cache.match(r,{ignoreSearch:true}))||fetch(r)
+ return (await cache.match(r,{ignoreSearch:true,ignoreVary:true}))||fetch(r)
  })())
 })

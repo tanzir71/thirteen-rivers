@@ -18,7 +18,7 @@ export function drawCombat(pool:Batches,b:Boat,combat:Combat,r:Run,t:number){
  }
  const s=stage(r),camp=combat.camp
  const waiting=boarding(r)
- const troops=r.aboard.soldiers+(s?.p.who==='soldiers'?waiting:0)
+ const troops=r.aboard.soldiers
  const total=Math.min(troops+r.aboard.people+(s?.p.who!=='soldiers'?waiting:0),12)
  const sn=Math.sin(b.yaw),cs=Math.cos(b.yaw)
  for(let i=0;i<total;i++){

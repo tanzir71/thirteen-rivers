@@ -2,8 +2,8 @@ import {World,Point,distance,clamp} from '../world/world'
 import {Run,act,Stage} from '../jobs/run'
 import {stage,duration} from '../jobs/stages'
 import {FIRE,LIMITS,COMBAT as D,STEP_S as dt} from '../tuning'
-import {Boat,Input} from './boat'
-import {Traffic,sizes} from './traffic'
+import {Boat,Input,sizes} from './boat'
+import {Traffic} from './traffic'
 
 type Kind='lookout'|'gang'|'patrol'
 function enemy(kind:Kind,x:number,z:number,delay:number){
@@ -120,7 +120,7 @@ export class Combat{
  a+=Math.sin(this.gun*53+13)*spread*Math.PI/180
  const u=Math.sin(a),v=Math.cos(a)
  let blocked=!!this.camp&&stage(r)?.kind!=='escape'&&segment(this.camp,x,z,u,v,FIRE.rangeM)<FIRE.holdFireM
- for(const h of t.items.values())if(h.route>=0&&segment(h,x,z,u,v,FIRE.rangeM)<FIRE.holdFireM+sizes[h.key].w)blocked=true
+ for(const h of t.items.values())if((h.route>=0||h.berth)&&segment(h,x,z,u,v,FIRE.rangeM)<FIRE.holdFireM+sizes[h.key].w)blocked=true
  for(let d=3;d<=FIRE.rangeM;d+=3)if(w.cell(x+u*d,z+v*d,2)===8&&w.shore(x+u*d,z+v*d)<0)blocked=true
  if(blocked){this.notice='× Hold fire · People nearby';return}
  if(!act.shoot(r))return

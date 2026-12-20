@@ -17,7 +17,7 @@ export function newRun(o:Start) {
     jobIndex: 0, siteId: o.siteId, reroll: 0, boat: STARTER as BoatKey, owned: [STARTER] as BoatKey[],lost:[] as BoatKey[],stroke:-10, boatsLeft: SCORE.boats,
     score: 0, streak: SCORE.streakStart, bestStreak: SCORE.streakStart, money: 600,
     needs: { fuel: 1, water: 1, food: 1, hull: 1 }, aboard: { soldiers: 0, rounds: 0, people: 0 },
-    recent: { stretches: [] as string[], types: [] as string[], sites: [] as number[] }, job: null as Job|null,lent:undefined as {back:BoatKey}|undefined, stage: 0, stageProgress: 0, clockS: 0, jobClockS: 0,
+    recent: { stretches: [] as string[], types: [] as string[], sites: [] as number[] }, job: null as Job|null,lent:undefined as {back:BoatKey}|undefined, stage: 0, stageProgress: 0, boardedHere:0, clockS: 0, jobClockS: 0,
     pose: null as Boat|null,          // {x, z, heading, speed} written by the game at each save
     safePose: null as Boat|null,      // last quiet spot on deep water: resume here if the pose was under fire or in a storm
     stats: { jobs: 0, home: 0, metres: 0, nearMisses: 0, boatsLost: 0, stalled: 0, failed: 0 }, track: [] as number[][], over: null as {siteId:number}|null, visited:[o.siteId], startSite:o.siteId,cans:0,lamp:false,unsafe:false,waterAboard:0,patrolPenalty:false,ammoDock:-1,
@@ -35,9 +35,9 @@ export const act = {
   stageDone(run:Run) {
     const s = run.job!.stages[run.stage]; const p = s.p;
     if (s.kind === 'transfer') run.siteId = s.site;
-    if (s.kind === 'board' && p.who === 'soldiers') { run.aboard.soldiers += (p.n||0); run.aboard.rounds += (p.n||0) * FIRE.roundsPerSoldier; } // the fire button appears now
+    if (s.kind === 'board' && p.who === 'soldiers') { const last=Math.max(0,(p.n||0)-(run.boardedHere||0));run.aboard.soldiers+=last;run.aboard.rounds+=last*FIRE.roundsPerSoldier; } // the fire button appears now
     else if (s.kind === 'board' || s.kind === 'hold' || s.kind === 'alongside') run.aboard.people += p.n || 0;
-    run.stage += 1; run.stageProgress = 0;
+    run.stage += 1; run.stageProgress = 0;run.boardedHere=0;
     return run.stage >= run.job!.stages.length ? 'done' : 'next';
   },
   /** Delivered. siteId is where the player now is. */
@@ -53,8 +53,8 @@ export const act = {
   shoot(run:Run, rounds = 1) { if (run.aboard.soldiers < 1 || run.aboard.rounds < rounds) return false; run.aboard.rounds -= rounds; return true; },
   /** The boat is gone. Returns true if the run goes on from the nearest dock. */
   loseBoat(run:Run, siteId:number) {
-    (run.lost??=[]).push(run.boat);run.stats.boatsLost += 1; run.boatsLeft -= 1; run.streak = SCORE.streakStart; if (run.job) leave(run, run.job!, siteId); run.siteId = siteId;
-    run.owned = run.owned.filter((b) => b !== run.boat); run.boat = run.owned.at(-1) || 'banana_raft'; run.needs = { fuel: 0.5, water: 0.6, food: 0.6, hull: 1 };
+    const lost=run.boat;(run.lost??=[]).push(lost);run.stats.boatsLost += 1; run.boatsLeft -= 1; run.streak = SCORE.streakStart; if (run.job) leave(run, run.job!, siteId); run.siteId = siteId;
+    run.owned = run.owned.filter((b) => b !== lost); run.boat = 'banana_raft'; run.needs = { fuel: 0.5, water: 0.6, food: 0.6, hull: 1 };
     if (run.boatsLeft <= 0) { act.end(run, siteId); return false; } return true;
   },
   end(run:Run, siteId:number) { run.over = { siteId }; return summary(run); },
@@ -63,7 +63,7 @@ function leave(run:Run,job:Job,siteId:number) {
   if (run.lent) { run.boat = run.lent.back; run.lent=undefined; }
   if (job.stretch) run.recent.stretches = push(run.recent.stretches, job.stretch, 8);
   run.recent.types = push(run.recent.types, job.type, MEMORY.types); run.recent.sites = push(run.recent.sites, siteId, MEMORY.sites);
-  Object.assign(run, { job: null, stage: 0, stageProgress: 0, jobClockS: 0, jobIndex: run.jobIndex + 1, reroll: 0, siteId }); run.aboard = { soldiers: 0, rounds: 0, people: 0 };
+  Object.assign(run, { job: null, stage: 0, stageProgress: 0, boardedHere:0, jobClockS: 0, jobIndex: run.jobIndex + 1, reroll: 0, siteId }); run.aboard = { soldiers: 0, rounds: 0, people: 0 };
 }
 /** The row shown in Past runs and on the share card. */
 export const summary = (run:Run, endedAt = '', when = 0) => ({ id: `${run.seed}:${run.stats.jobs}:${run.score}:${Math.round(run.stats.metres)}`, seed: run.seed, season: run.season,startSite:run.startSite,majhi:run.majhi,gunfire:run.gunfire, score: run.score, jobs: run.stats.jobs, home: run.stats.home, km: Math.round(run.stats.metres / 100), boatsLost: run.stats.boatsLost, bestStreak: run.bestStreak, endedAt, when, track: thin(run.track, 160) });

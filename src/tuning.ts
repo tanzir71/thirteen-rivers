@@ -77,7 +77,7 @@ export const FIRE = {
 export const SAVE = { everyS: 20, keepRuns: 50, version: 1 };
 export const TITLE='Thirteen Rivers'
 export const STEP_S=1/60
-export const CAMERA={viewM:70,cruiseM:110,wideM:160,leanM:26,shadowPx:2048,phoneShadowPx:1024,followPerS:3}
+export const CAMERA={viewM:70,channelM:24,channelRatio:.40,channelProbeM:55,cruiseM:110,wideM:160,leanM:26,shadowPx:2048,phoneShadowPx:1024,followPerS:3}
 export const DRIVE={clearM:120,cruiseAfterS:1.5,slipPerS:2.5,slidePerS:1.6,reverseRatio:.42,rowMps:1.5,maxCurrentMps:1.2,brakePerS:6}
 export const handling:Record<string,{turnDegS:number,accel90S:number}>=Object.fromEntries(Object.entries({
  banana_raft:[50,1],dingi:[80,1],engine_nouka:[70,1.8],sampan:[75,1.6],sea_trawler:[45,3],speedboat:[95,1.2],moon_boat:[60,2],haor_houseboat:[35,3],bulkhead:[18,8],k_type_ferry:[25,6],passenger_launch:[22,6],paddle_steamer:[20,7],baich_boat:[30,4]
@@ -92,4 +92,3 @@ export const FLEET={repairTk:180,ferryTk:250,gateGapM:78,gateRadiusM:10,beatS:.8
 export const SEPARATION={laneGapM:2.5,followingS:2.2,contactM:.04,releaseM:1.2,crashRatio:.6,scrapeDeg:30,slowMps:.8,turnRadS:.65,lookM:16,bankSamples:3,spawnClearM:32}
 export const AUDIO={shot:.16,music:.29,fadeS:1.45}
 export const DETAIL={middleM:58,farM:98,middleGridM:.65,farGridM:1.5}
-

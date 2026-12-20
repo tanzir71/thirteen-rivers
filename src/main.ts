@@ -63,7 +63,7 @@ function play(){
  sound.init()
  if(!launchedAt){launchedAt=performance.now();setTimeout(()=>{el("map").style.backgroundImage="url(./img/chart_fine.png)"},3600)}
  el('keys').innerHTML='<span class="cap">'+keyName('KeyW')+' '+keyName('KeyS')+'</span> Throttle <span class="cap">'+keyName('KeyA')+' '+keyName('KeyD')+'</span> Steer <span class="cap">'+keyName('ShiftLeft')+'</span> Cruise <span class="cap">'+keyName('KeyM')+'</span> Chart'
- screen('play','');timer.reset();lag=next=0
+ screen('play','');used=false;timer.reset();lag=next=0
  filling=undefined;plot();renderHUD()
 }
 function home(){
@@ -103,6 +103,8 @@ async function move(x:number,z:number,resume=false){
  atlas=makeWorld(await (await fetch('./world/mission_sites.json')).json())
  prepareGuide().then(()=>{if(active)plot()}).catch(()=>{})
  }
+ if(resume&&run.unsafe&&run.safePose){x=run.safePose.x;z=run.safePose.z}
+ if(!resume){run.safePose=null;run.unsafe=false}
  await world.prepare(x,z)
  const p=world.afloat(x,z,BOATS[run.boat].draughtM)
  b=boat(p.x,p.z,run.boat)
@@ -110,6 +112,7 @@ async function move(x:number,z:number,resume=false){
  view??=new View(world)
  await view.reset(b,run.majhi)
  traffic=new Traffic();fight.reset();lastSafe=run.clockS
+ run.safePose??={...b}
  if(!run.track.length)run.track.push([b.x,b.z])
  active=true;busy=false;play();store.now()
  }catch(e){
@@ -288,7 +291,7 @@ function step(){
  const oldTurn=controls.turn
  if(n.water===0)controls.turn*=LIFE.emptyWaterRatio
  if(run.job?.type==='cargo')controls.turn*=.85
- drive(b,controls,world,traffic.clear&&distance(dock,b)>120,engine*(s?.kind==='gates'&&run.jobClockS-run.stroke>FLEET.strokeS?.52:1)*(traffic.slow?.5:1)*(tow?.6:1)*(n.food<=0?LIFE.emptyFoodRatio:1),!n.fuel&&isFinite(BOATS[b.key].rangeM),sea.wind,-sea.wind*.6)
+ drive(b,controls,world,traffic.clear&&!fight.border&&distance(dock,b)>120,engine*(s?.kind==='gates'&&run.jobClockS-run.stroke>FLEET.strokeS?.52:1)*(traffic.slow?.5:1)*(tow?.6:1)*(n.food<=0?LIFE.emptyFoodRatio:1),!n.fuel&&isFinite(BOATS[b.key].rangeM),sea.wind,-sea.wind*.6)
  traffic.resolve(b,world,run)
  controls.turn=oldTurn
  consume(run,b,tow)
@@ -323,7 +326,8 @@ function frame(now:number){
  }
  timer.update(now)
  const delta=Math.min(timer.getDelta(),.15)
- lag+=delta;poll()
+ lag+=delta
+ if(lag>=STEP_S)poll()
  while(lag>=STEP_S&&!hud.hidden){step();lag-=STEP_S}
  if(hud.hidden)return
  world.stream(b.x,b.z,b.yaw)

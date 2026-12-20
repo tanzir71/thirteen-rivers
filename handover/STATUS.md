@@ -71,3 +71,13 @@ Next up is milestone 8, including collision coverage for the reported overlappin
 Changed the search and share title to Thirteen Rivers | Open-World Riverboat Game in Bangladesh. Kept the game names bilingual. Delayed music and the high-resolution chart until after the first playable view. Local Chrome recorded 4.57 MB after the change. The initial 60-second desktop and phone-sized Chrome runs both passed play, pause, reload and resume at 60 fps here. Import now accepts the short past-run records from the reference harness.
 
 Next up are the full regression suite, route checks and cross-browser checks.
+
+## 8.1 · Simulation and browser regression checks
+
+All ten simulation tests passed, including crossing and reversing traffic, multiple soldier pickups, turning back at each border and 12,960 pair checks with two passenger launches. The ported mission harness passed 7,560 offers and 33,760 jobs. The dock now puts steps on a bank, with moored launches and fishing boats at Sadarghat. Turns near shore check the leading end of the hull. Impact warnings use both boats’ relative motion. A lost boat leaves a raft, including when the sunk boat was on loan.
+
+The camera retains the 70 m normal view and tightens in narrow channels. Five simulated minutes along each of the 29 shipping paths cleared 70% navigable water on desktop and landscape phone projections. Daudkandi–Sonamura was lowest at 74.0% and 71.4%. The shortest chord through the Sadarghat mooring measures 128 m, below the nominal 148 m. Barishal measures 189.5 m. The bridge is 680 m. The bake is unchanged.
+
+Chrome and Edge both resumed after disconnecting. Fixed a Vary header mismatch on cache reads. Firefox and Playwright WebKit passed short runs. Phone-sized Chrome passed the dock, job, tab close, exact resume, PNG, replay and storage-denied checks. The latest build and short play checks passed with about 4.84 MB for the first playable view.
+
+Next up are final balance, device-size play sessions and live site verification.
