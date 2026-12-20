@@ -3,6 +3,7 @@ import {menu,el,hud} from './hud'
 import {bar,C,icon,bangla,pixelLine} from './pixel'
 import {Job,Run} from '../jobs/run'
 import {Site,Atlas} from '../jobs/world'
+import {beat} from '../sim/race'
 import {raft} from '../sim/sea'
 import {Combat} from '../sim/combat'
 import {jobTitle,jobLine,stageText,MODS} from './text.en'
@@ -50,6 +51,7 @@ export function navigation(r:Run,b:Boat,d:Site,g:Guide,fouled:number,fight:Comba
  dir.innerHTML='<span style="display:flex;transform:rotate('+a+'rad)">'+icon('right',24,C.mustard)+'</span>'
  }
  if(fouled)return
+ if(s?.kind==='gates'){go.hidden=false;go.textContent=beat(r)>.55?'Tap E · Row!':'Ready · '+r.stageProgress+'/'+s.p.n;return}
  if(s?.kind==='transfer'||s?.kind==='escape'||s?.kind==='search'){go.hidden=true;return}
  go.hidden=!(here||near||r.needs.fuel===0)
  go.textContent=near?'Hold E · '+(s!.kind==='deliver'?'Moor':s!.kind==='alongside'?'Throw line':s!.kind):here?'E · Moor':r.cans?'E · Use can':'E · Hail tow'
@@ -57,6 +59,7 @@ export function navigation(r:Run,b:Boat,d:Site,g:Guide,fouled:number,fight:Comba
 export function port(r:Run,d:Site){
  sheet(d.en,`<div class="row g12">${bangla(d.bn,14)}${icon('coins')}<span class="t-title">Tk ${Math.floor(r.money)}</span></div>`+
  row((r.job?'':btn('jobs','Jobs','mustard','anchor'))+btn('shop','Supplies')+(r.aboard.soldiers&&d.id%2===0&&r.ammoDock!==d.id?btn('ammo','Supply crate'):'' )+btn('chart','Chart'))+
+ (r.job?'':row(btn('yard','Boatyard')+btn('ferries','Ferry')+btn('ashore','Step ashore')))+
  row((d.kind==='market'?btn('market','Tea boat'):'')+btn('play','Cast off')))
 }
 export function board(list:Job[],r:Run){

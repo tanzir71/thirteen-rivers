@@ -1,4 +1,8 @@
 import './ui/game.css'
+import {prepare,setup,draft,changeSetup,yard,ferries} from './ui/fleet'
+import {FLEET,BoatKey} from './tuning'
+import {race,stroke} from './sim/race'
+import {weather,lighting} from './sim/weather'
 import {makeWorld,Atlas} from './jobs/world'
 import {Job} from './jobs/run'
 import {Guide,prepareGuide} from './world/guide'
@@ -32,6 +36,9 @@ function plot(){
 function renderHUD(){
  updateHUD(b,world,run,traffic)
  navigation(run,b,nearestDock(atlas,b),guide,traffic.fouled,fight)
+ if(!run.job&&world.shore(b.x,b.z)<FLEET.shoreM&&el('action').hidden){
+ el('action').hidden=false;el('action').textContent='E · Step ashore'
+ }
 }
 bindBail()
 const world=new World(),saves=makeSaves()
@@ -99,7 +106,8 @@ async function move(x:number,z:number,resume=false){
 }
 function begin(seed=newSeed(),old?:Run){
  run=old||newRun({seed,season:'pre_monsoon',siteId:0})
- const [x,z]=places[0].mooring
+ destination=undefined
+ const [x,z]=places.filter(p=>p.key!=='rangamati')[run.startSite??0].mooring
  void move(run.pose?.x??x,run.pose?.z??z,!!old)
 }
 function sink(){
@@ -113,11 +121,13 @@ function sink(){
 function use(){
  if(traffic.fouled||busy)return
  const s=stage(run)
+ if(s?.kind==='gates'){stroke(run);return}
  if(s&&distance(b,s)<=s.radiusM)return
  const d=nearestDock(atlas,b)
  if(distance(d,b)<LIFE.moorM){
  visit(run,d);b.speed=b.slip=0;store.now();port(run,d)
- }else if(!run.needs.fuel){
+ }else if(!run.job&&world.shore(b.x,b.z)<FLEET.shoreM)action('ashore')
+ else if(!run.needs.fuel){
  if(run.cans)openCan(run)
  else{run.money=Math.max(0,run.money-LIFE.towTk);visit(run,d);run.needs.fuel=.15;void move(d.x,d.z)}
  }
@@ -161,14 +171,39 @@ function action(a:string){
  else{play();store.now()}
  }
  if(a==='play')play()
- if(a==='new')begin()
+ if(a==='new')prepare()
+ if(a==='random'||a==='mode'||a.startsWith('person-')||a.startsWith('season-'))changeSetup(a)
+ if(a==='launch'){
+ begin(draft.seed,newRun({...draft,seed:draft.seed||newSeed()}))
+ }
+ if(a==='yard')yard(run,atlas.sites[run.siteId])
+ if(a==='repair'&&run.money>=FLEET.repairTk&&run.needs.hull<1){run.needs.hull=1;run.money-=FLEET.repairTk;store.now();action('yard')}
+ if(a.startsWith('hire-')){
+ const k=a.slice(5) as BoatKey
+ if(!run.owned.includes(k)){run.money-=BOATS[k].rent;run.owned.push(k)}
+ run.boat=k;run.needs.hull=run.needs.fuel=1;run.waterAboard=0;run.unsafe=false;run.safePose=null
+ void move(b.x,b.z)
+ }
+ if(a==='ferries')ferries(run,atlas)
+ if(a.startsWith('ferry-')){
+ const id=Number(a.slice(6)),d=atlas.sites[id]
+ if(run.money<FLEET.ferryTk)sheet('Not enough money',btn('dock','Back'))
+ else{run.money-=FLEET.ferryTk;visit(run,d);run.clockS+=60;run.needs.fuel=1;void move(d.x,d.z)}
+ }
+ if(a==='lake'){
+ const p=places.find(p=>p.key==='rangamati')!
+ void move(p.mooring[0],p.mooring[1])
+ }
+ if(a==='ashore')sheet('Ashore',row('<img class="px" src="./img/person_c_'+run.majhi+'.png"><div class="col g12">'+btn('well','Tube well','mustard')+btn('palm','Pick coconut')+btn('play','Back aboard')+'</div>'))
+ if(a==='well'||a==='palm'){run.needs.water=1;if(a==='palm')run.needs.food=Math.min(1,run.needs.food+.3);store.now();play()}
+
  if(a==='resume'){const old=saves.loadRun();if(old)begin(old.seed,old);else if(active)begin(run.seed,run)}
  if(a==='stop')sheet('End this run?',row(btn('play','Keep sailing','mustard')+btn('end','End run')))
  if(a==='end')end()
  if(a==='history')historyList()
  if(a==='card')share(record)
  if(a.startsWith('past-'))share(saves.runs()[Number(a.slice(5))])
- if(a==='replay')begin(record.seed)
+ if(a==='replay')prepare(record.seed,record.season,record.startSite||0)
  if(a==='export'){
  store.now();const link=document.createElement('a');link.download='thirteen-rivers.txt'
  link.href=URL.createObjectURL(new Blob([saves.exportAll()],{type:'text/plain'}))
@@ -224,6 +259,7 @@ function step(){
  const s=stage(run),dock=nearestDock(atlas,b)
  fight.tick(b,run,world,traffic,controls,distance(dock,b)<LIFE.moorM)
  sea.tick(world,run,b,controls)
+ const engine=weather(run,b,world,sea)
  if(!fight.notice)fight.notice=sea.notice
  run.unsafe=fight.unsafe||sea.rain
  if(s?.kind==='transfer')controls.brake=true
@@ -232,11 +268,14 @@ function step(){
  const oldTurn=controls.turn
  if(n.water===0)controls.turn*=LIFE.emptyWaterRatio
  if(run.job?.type==='cargo')controls.turn*=.85
- drive(b,controls,world,traffic.clear&&distance(dock,b)>120,(traffic.slow?.5:1)*(tow?.6:1)*(n.food<=0?LIFE.emptyFoodRatio:1),!n.fuel&&isFinite(BOATS[b.key].rangeM),sea.wind,-sea.wind*.6)
+ drive(b,controls,world,traffic.clear&&distance(dock,b)>120,engine*(s?.kind==='gates'&&run.jobClockS-run.stroke>FLEET.strokeS?.52:1)*(traffic.slow?.5:1)*(tow?.6:1)*(n.food<=0?LIFE.emptyFoodRatio:1),!n.fuel&&isFinite(BOATS[b.key].rangeM),sea.wind,-sea.wind*.6)
  controls.turn=oldTurn
  consume(run,b,tow)
- if(s&&stepJob(run,b,controls)&&(s.kind!=='escape'||fight.quiet>=COMBAT.quietS)){
+ if(s&&(stepJob(run,b,controls)||s.kind==='gates'&&race(run,b,s,world))&&(s.kind!=='escape'||fight.quiet>=COMBAT.quietS)){
  const result=finishStage(run,s,atlas)
+ if(s.kind==='gates'){
+ const d=atlas.sites[s.site];void move(d.x,d.z);return
+ }
  if(s.kind==='transfer'){void move(s.x,s.z);return}
  if(result!==null)traffic.notify('+'+result+' Job done',run.clockS)
  if(run.boat!==b.key){void move(b.x,b.z);return}
@@ -267,7 +306,7 @@ function frame(now:number){
  while(lag>=STEP_S&&!hud.hidden){step();lag-=STEP_S}
  if(hud.hidden)return
  world.stream(b.x,b.z,b.yaw)
- const mood=sea.rain?'storm':night(run)||run.job?.mods.includes('dark_soon')&&run.jobClockS>run.job.expectedS*.5?'night':hour(run)<7||hour(run)>17?'dawn':'day'
+ const mood=lighting(run,sea)
  if(view.mood!==mood)view.setMood(mood)
  view.draw(b,traffic,fight,sea,run,nearestDock(atlas,b),lag/STEP_S,run.clockS+lag,delta)
  if(now>=next){renderHUD();next=now+140}

@@ -41,3 +41,11 @@ Enabled sea rescues, trawler loans, pickup flares, second rafts and rescue lines
 The strict build and local production play check passed without console errors.
 
 Next up is seasons, fleet, races and ferries.
+
+## 6 · Choose seasons, ports and boats and enter river races
+
+Added both majhis, seeded new runs, four seasons, 62 linked starting places and a local connection to Rangamati, boat hire and switching, ferries, seasonal fields and bars, weather, race boats, wildlife and all offer types. The baich boat is race-only. Ashore is a short interactive stop for the well or coconut, ferries are direct transfers and rivals use simple pacing. Boat switching is at the ghat. The generator allows races during cyclone season as well as monsoon, so that rule is retained.
+
+The strict build and local production play check passed without console errors.
+
+Next up is sound, controls, offline play, responsive layouts and PNG exports.

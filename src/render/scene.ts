@@ -3,6 +3,7 @@ import {World,nearest,clamp,hash} from '../world/world'
 import {CAMERA} from '../tuning'
 import {Combat} from '../sim/combat'
 import {drawCombat} from './combat'
+import {wildlife} from './wildlife'
 import {Sea} from '../sim/sea'
 import {heightAt} from '../sim/waves'
 import {drawSea} from './sea'
@@ -153,6 +154,6 @@ export class View{
  this.wake.scale.set(3+speed*.65,1,len)
  this.wake.rotation.y=yaw+Math.atan2(b.slip,speed)*.35
  this.wake.position.set(x-Math.sin(yaw)*(len/2+3),.12,z-Math.cos(yaw)*(len/2+3))
- drawCombat(batch,b,fight,run,t);drawSea(batch,b,run,sea,t);batch.end();this.renderer.render(this.scene,this.cam)
+ drawCombat(batch,b,fight,run,t);drawSea(batch,b,run,sea,t);wildlife(batch,b,this.w,t,run);batch.end();this.renderer.render(this.scene,this.cam)
  }
 }

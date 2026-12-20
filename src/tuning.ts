@@ -88,4 +88,5 @@ export const ARCADE={spawnM:220,dropM:320,invulnerableS:1,reactS:3,closeM:3,minP
 export const LIFE={waterS:900,foodS:1440,dayS:1440,startHour:8,nightLaunchTk:350,towTk:120,moorM:28,fillS:1.6,boardS:3,attachS:5,loadS:4,deliverS:1,boardMps:2,canTk:90,pricesTk:{fuel:240,water:20,food:120,hull:600},emptyFoodRatio:.8,emptyWaterRatio:.5,marketTk:[30,40,70]}
 export const COMBAT={seenM:150,fastMps:3,hailS:4,warningS:10,aimAfterS:5,freeM:400,beamS:3,beamRadiusM:6,hitLoss:.065,duckS:4,ammo:60,campM:135,holdM:4,escapeM:420,quietS:5,enemyRangeM:80,burstDelayS:3,enemySpeedMps:7,standoffM:24,poolSize:48,transferS:3,graceS:3}
 export const SEA={heightM:2.2,intervalS:7,foamS:3,bigLoss:.18,mediumLoss:.08,bailPerS:.085,safeMps:4,capsizeS:2,heelDeg:50,windMps:1.2,searchM:800,flareS:14,alongsideMps:2.8,lineS:4,raftGapM:130,visibleM:44}
+export const FLEET={repairTk:180,ferryTk:250,gateGapM:78,gateRadiusM:10,beatS:.8,strokeS:1.15,cycleS:170,warningS:20,squallS:34,windMps:2.3,shoreM:13}
 

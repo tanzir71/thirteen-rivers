@@ -14,7 +14,7 @@ import { BOATS, FIRE, MEMORY, SCORE, STARTER } from '../tuning';
 export function newRun(o:Start) {
   return {
     seed: o.seed, season: o.season, majhi: o.majhi || 'majhi', gunfire: o.gunfire || 'on',
-    jobIndex: 0, siteId: o.siteId, reroll: 0, boat: STARTER as BoatKey, owned: [STARTER] as BoatKey[], boatsLeft: SCORE.boats,
+    jobIndex: 0, siteId: o.siteId, reroll: 0, boat: STARTER as BoatKey, owned: [STARTER] as BoatKey[],lost:[] as BoatKey[],stroke:-10, boatsLeft: SCORE.boats,
     score: 0, streak: SCORE.streakStart, bestStreak: SCORE.streakStart, money: 600,
     needs: { fuel: 1, water: 1, food: 1, hull: 1 }, aboard: { soldiers: 0, rounds: 0, people: 0 },
     recent: { stretches: [] as string[], types: [] as string[], sites: [] as number[] }, job: null as Job|null,lent:undefined as {back:BoatKey}|undefined, stage: 0, stageProgress: 0, clockS: 0, jobClockS: 0,
@@ -53,7 +53,7 @@ export const act = {
   shoot(run:Run, rounds = 1) { if (run.aboard.soldiers < 1 || run.aboard.rounds < rounds) return false; run.aboard.rounds -= rounds; return true; },
   /** The boat is gone. Returns true if the run goes on from the nearest dock. */
   loseBoat(run:Run, siteId:number) {
-    run.stats.boatsLost += 1; run.boatsLeft -= 1; run.streak = SCORE.streakStart; if (run.job) leave(run, run.job!, siteId); run.siteId = siteId;
+    (run.lost??=[]).push(run.boat);run.stats.boatsLost += 1; run.boatsLeft -= 1; run.streak = SCORE.streakStart; if (run.job) leave(run, run.job!, siteId); run.siteId = siteId;
     run.owned = run.owned.filter((b) => b !== run.boat); run.boat = run.owned.at(-1) || 'banana_raft'; run.needs = { fuel: 0.5, water: 0.6, food: 0.6, hull: 1 };
     if (run.boatsLeft <= 0) { act.end(run, siteId); return false; } return true;
   },
@@ -66,7 +66,7 @@ function leave(run:Run,job:Job,siteId:number) {
   Object.assign(run, { job: null, stage: 0, stageProgress: 0, jobClockS: 0, jobIndex: run.jobIndex + 1, reroll: 0, siteId }); run.aboard = { soldiers: 0, rounds: 0, people: 0 };
 }
 /** The row shown in Past runs and on the share card. */
-export const summary = (run:Run, endedAt = '', when = 0) => ({ id: `${run.seed}:${run.stats.jobs}:${run.score}:${Math.round(run.stats.metres)}`, seed: run.seed, season: run.season, score: run.score, jobs: run.stats.jobs, home: run.stats.home, km: Math.round(run.stats.metres / 100), boatsLost: run.stats.boatsLost, bestStreak: run.bestStreak, endedAt, when, track: thin(run.track, 160) });
+export const summary = (run:Run, endedAt = '', when = 0) => ({ id: `${run.seed}:${run.stats.jobs}:${run.score}:${Math.round(run.stats.metres)}`, seed: run.seed, season: run.season,startSite:run.startSite,majhi:run.majhi,gunfire:run.gunfire, score: run.score, jobs: run.stats.jobs, home: run.stats.home, km: Math.round(run.stats.metres / 100), boatsLost: run.stats.boatsLost, bestStreak: run.bestStreak, endedAt, when, track: thin(run.track, 160) });
 const thin = (t:number[][], n:number) => (t.length <= n ? t : Array.from({ length: n }, (_, i) => t[Math.round(i * (t.length - 1) / (n - 1))]));
 export const canDrive = (run:Run, id:BoatKey) => BOATS[id].unlock <= run.jobIndex || run.owned.includes(id);
 export {makeOffers as offersFor} from './generator'

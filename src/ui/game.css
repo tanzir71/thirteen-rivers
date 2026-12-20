@@ -96,4 +96,24 @@ input,select{font:inherit;color:var(--ink);background:var(--paper);border:2px so
 }
 #bail{bottom:150px;left:50%;transform:translateX(-50%);touch-action:none}
 @media(max-height:540px){#bail{bottom:20px;left:25%}}
+#menu.setup{background:var(--ink)}
+#menu.setup:before{content:"";position:absolute;inset:0;background:url('/img/chart_2x.png') center/cover;opacity:.22;image-rendering:pixelated}
+.person,.season{padding:8px;align-items:center}
+.season{min-width:124px}
+#launch{width:auto;max-height:100%;overflow-y:auto;touch-action:pan-y}
+#launch>.row{align-items:flex-start}
+#launch input{width:156px}
+#launch select{max-width:232px}
+#launch .person{min-width:158px}
+#launch .person img{margin:auto}
+#launch button:hover{color:var(--teal)}
+@media(max-width:1030px),(max-height:550px){
+ #launch>.row{flex-wrap:nowrap;gap:12px}
+ #launch>.row>.row{flex-direction:column}
+ #launch .person img,#launch .season svg{display:none}
+ #launch .season{min-width:0;padding:0 4px}
+ #launch .col{gap:6px}
+ #launch .t-big{display:none}
+}
+@media(max-width:680px){#launch>.row{flex-wrap:wrap}#launch>.row>.row{flex-direction:row}}
 

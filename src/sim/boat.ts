@@ -23,7 +23,7 @@ export function drive(b:Boat,input:Input,w:World,clear:boolean,power=1,rowing=fa
  const turn=-input.turn*rate*h.turnDegS*Math.PI/180*dt*(input.brake?1.6:1)
  b.yaw+=turn
  b.slip=(b.slip-b.speed*turn)*Math.exp(-(key==='speedboat'?DRIVE.slidePerS:DRIVE.slipPerS)*dt)
- const flow=input.brake||throttle<0?0:Math.min(DRIVE.maxCurrentMps,w.reg('flowSpeed',x,z)/80)
+ const flow=input.brake||throttle<0?0:Math.min(DRIVE.maxCurrentMps,w.reg('flowSpeed',x,z)*w.current/80)
  const dx=(b.speed*fx+b.slip*fz+flow*(w.reg('flowX',x,z)-128)/127+pushX)*dt
  const dz=(b.speed*fz-b.slip*fx+flow*(w.reg('flowZ',x,z)-128)/127+pushZ)*dt
  const min=spec.draughtM+KEEL_CLEARANCE_M

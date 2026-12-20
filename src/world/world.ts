@@ -29,6 +29,7 @@ sea.fill(255,0,N);sea.fill(250,N,2*N);sea.fill(8,2*N)
 const planes=manifest.regionFile.planes
 const regionKeys=Object.fromEntries(planes.map((p,i)=>[p,i*65536]))
 export class World{
+ lowWater=false;current=1
  season:keyof typeof SEASONS='pre_monsoon'
  private chunks=new Map<number,Uint8Array>()
  private regions=new Map<number,Uint8Array>()
@@ -94,7 +95,7 @@ export class World{
  if(this.shore(x,z)<=0)return 0
  const v=this.cell(x,z,1)
  if(this.cell(x,z,0)<=128)return this.season==='monsoon'&&this.cell(x,z,2)===10&&v<=3?.7:0
- return v/10+SEASONS[this.season].level
+ return v/10+SEASONS[this.season].level-(this.lowWater?.08:0)
  }
  afloat(x:number,z:number,draught:number){
  if(this.depth(x,z)>=draught+.1&&this.shore(x,z)>2)return {x,z}

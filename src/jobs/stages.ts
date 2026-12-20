@@ -3,7 +3,7 @@ import {Atlas,Site} from './world'
 import {Boat,Input} from '../sim/boat'
 import {distance} from '../world/world'
 import {SEA,COMBAT,LIFE,STEP_S as dt} from '../tuning'
-const enabled=['passengers','cargo','tow','patient','fish_run','relief','hostage_rescue','sea_rescue']
+const enabled=['passengers','cargo','tow','patient','fish_run','relief','hostage_rescue','sea_rescue','race']
 export function jobs(atlas:Atlas,r:Run){
  const jobs:Job[]=[]
  for(let i=0;i<20&&jobs.length<3;i++){
@@ -25,6 +25,7 @@ export function visit(r:Run,d:Site){
 export function stage(r:Run){return r.job?.stages[r.stage]}
 export function duration(s:Stage){
  if(s.kind==='transfer')return COMBAT.transferS
+ if(s.kind==='gates')return s.p.n||1
  if(s.kind==='hold')return (s.p.n||1)*(s.p.secondsEach||5)
  if(s.kind==='board')return (s.p.n||1)*LIFE.boardS
  if(s.kind==='alongside')return SEA.lineS*(s.p.n||1)
@@ -36,6 +37,7 @@ export function stepJob(run:Run,b:Boat,input:Input){
  const j=run.job,s=stage(run)
  if(!j||!s)return false
  run.jobClockS+=dt
+ if(s.kind==='gates')return false
  if((j.type==='patient'||j.mods.includes('wounded'))&&Math.abs(b.slip)>2)run.jobClockS+=dt
  if(s.kind==='transfer'){run.stageProgress+=dt;return run.stageProgress>=duration(s)}
  if(s.kind==='search')return distance(b,j.stages[run.stage+1])<SEA.visibleM
