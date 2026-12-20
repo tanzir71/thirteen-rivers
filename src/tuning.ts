@@ -90,4 +90,6 @@ export const COMBAT={seenM:150,fastMps:3,hailS:4,warningS:10,aimAfterS:5,freeM:4
 export const SEA={heightM:2.2,intervalS:7,foamS:3,bigLoss:.18,mediumLoss:.08,bailPerS:.085,safeMps:4,capsizeS:2,heelDeg:50,windMps:1.2,searchM:800,flareS:14,alongsideMps:2.8,lineS:4,raftGapM:130,visibleM:44}
 export const FLEET={repairTk:180,ferryTk:250,gateGapM:78,gateRadiusM:10,beatS:.8,strokeS:1.15,cycleS:170,warningS:20,squallS:34,windMps:2.3,shoreM:13}
 export const SEPARATION={laneGapM:2.5,followingS:2.2,contactM:.04,releaseM:1.2,crashRatio:.6,scrapeDeg:30,slowMps:.8,turnRadS:.65,lookM:16,bankSamples:3,spawnClearM:32}
+export const AUDIO={shot:.16,music:.29,fadeS:1.45}
+export const DETAIL={middleM:58,farM:98,middleGridM:.65,farGridM:1.5}
 

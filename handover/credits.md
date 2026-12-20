@@ -18,4 +18,25 @@ Show the first block on the credits screen. Keep the short line on the title scr
 
 The baked map is made from OpenStreetMap data, so anyone may ask for that data. The two extracts used are in `handover/data/source`.
 
-Add here: each sound and its licence, and how the music was made.
+## Audio
+
+Music generated for Thirteen Rivers with Suno v6.1 in the owner's Thirteen Rivers workspace. The four instrumental prompts asked for slow Bengali bhatiyali, dotara, bansuri and tanpura. The selected exports were encoded as 96 kbps MP3.
+
+- Calm · Sadarghat at Dawn · 3:33
+- Night · Lanterns on the Meghna · 3:42
+- Chase · The Narrow Crossing · 3:16
+- Storm · South of Kuakata · 3:30
+
+Field recordings from Wikimedia Commons. Converted to mono MP3. Ambient loops use up to the first 25 seconds. The gunshot is a short faded excerpt. The azan is the complete recording, played quietly near towns.
+
+- Water · Waves by Dsw4 · Public domain · https://commons.wikimedia.org/wiki/File:Waves.ogg
+- Rain · Rain and thunder by Caesar · Public domain · https://commons.wikimedia.org/wiki/File:Rain_and_thunder.ogg
+- Market · Flea market in the rain by stephan · Public domain · https://commons.wikimedia.org/wiki/File:Flea_market_in_the_rain.ogg
+- Gunfire · Gunshots 8 by aradlaw · Public domain · https://commons.wikimedia.org/wiki/File:Gunshots_8.ogg
+- Horn · Blümlisalp Horn by Nachtbold · CC0 1.0 · https://commons.wikimedia.org/wiki/File:Bl%C3%BCmlisalp_Horn.ogg
+- Diesel · WWS Rustondieselengine by Work With Sounds / Torsten Nilsson · CC BY 4.0 · https://commons.wikimedia.org/wiki/File:WWS_Rustondieselengine.ogg
+- Azan by Andrewler · CC BY-SA 4.0, including the transcoded audio · https://commons.wikimedia.org/wiki/File:Azan.ogg
+
+CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/

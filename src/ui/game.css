@@ -116,4 +116,43 @@ input,select{font:inherit;color:var(--ink);background:var(--paper);border:2px so
  #launch .t-big{display:none}
 }
 @media(max-width:680px){#launch>.row{flex-wrap:wrap}#launch>.row>.row{flex-direction:row}}
+#game{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);width:auto;height:auto}
+#menu p a{color:var(--teal)}
+.clear :is(.t-hero,.t-big,.t-title,.t-body,.t-head,.btn,.cap,.mark),.clear #game{font-family:'Anek Bangla',sans-serif;font-weight:700;line-height:1.2}
+.clear :is(.t-title,.btn){font-size:20px}
+.clear :is(.t-body,.cap,.mark),.clear #game{font-size:16px}
+.clear .t-head{font-size:28px}
+.clear .t-big,.clear .t-hero{font-size:40px}
+.reduce *{animation:none!important;transition:none!important}
+.safe :is(#danger,#warning,.blink){outline:3px dashed var(--paper)}
+.safe .blink:before{content:'!';color:var(--paper)}
+#rotate{display:none}
+@media(orientation:portrait) and (max-width:720px){
+ #rotate{display:flex;z-index:8;bottom:36px;white-space:nowrap;padding:2px 6px;pointer-events:none}
+ #hud #stick,#hud #throttle{bottom:94px}
+ #hud #helm{bottom:208px}
+ #hud #action{bottom:296px}
+ #hud #fire{bottom:106px;right:136px}
+ #hud #job{top:174px;max-width:88%}
+}
+@media(min-width:2201px){#game{zoom:1.5}}
+@media(min-width:3100px){#game{zoom:2}}
+@media(max-height:540px) and (orientation:landscape){
+ .offers .sheet{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px}
+ .offers .offer{width:auto;flex-direction:column;gap:2px;align-items:start}
+ .offers .offer img{display:none}
+ .offers .sheet>:is(.row:not(.offer),.mut){grid-column:span 2}
+ .offers .t-big{font:37.333px/32px 'Jersey 10'}
+ #front .logo{width:min(45vw,360px)}
+ #front .btn{height:38px}
+ #hud #job{top:10px;max-width:40%}
+ #hud #job .t-title{font:18.667px/20px 'Jersey 10'}
+ #hud #mini{top:60px}
+ #hud #helm{bottom:8px}
+ #hud #stick,#hud #throttle{height:78px;width:78px;bottom:30px}
+ #hud #action{left:auto;right:106px;transform:none;bottom:80px}
+ #hud #fire,#hud #bail{left:auto;right:106px;bottom:30px;transform:none;height:44px}
+ #hud #danger{bottom:86px}
+ #menu:not(.title){padding:6px 10px 30px}
+}
 

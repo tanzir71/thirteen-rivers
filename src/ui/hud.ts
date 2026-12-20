@@ -1,5 +1,6 @@
 import {panelCss,bangla,C,bar,icon} from './pixel'
 import {aim} from '../sim/combat'
+import {codeFor,keyName} from './preferences'
 import {Traffic} from '../sim/traffic'
 import {Run} from '../jobs/run'
 import {Boat,controls} from '../sim/boat'
@@ -63,10 +64,10 @@ export function release(){
 addEventListener('blur',release)
 addEventListener('keydown',e=>{
  if(hud.hidden)return
- down.add(e.code)
- if(e.code.startsWith('Shift')&&!e.repeat)controls.cruise=!controls.cruise
+ down.add(codeFor(e.code))
+ if(codeFor(e.code).startsWith('Shift')&&!e.repeat)controls.cruise=!controls.cruise
 })
-addEventListener('keyup',e=>down.delete(e.code))
+addEventListener('keyup',e=>down.delete(codeFor(e.code)))
 for(const id of ['stick','throttle']){
  const item=el(id)
  function move(e:PointerEvent){
@@ -83,8 +84,14 @@ for(const id of ['stick','throttle']){
  item.onpointermove=move
  item.onlostpointercapture=()=>{if(id==='stick'){steer=0;hold=false;el('knob').style.transform=''}else gas=0}
 }
+let previous=0
 export function poll(){
  const game=navigator.getGamepads?.()[0]
+ const buttons=(game?.buttons[1]?.pressed?1:0)|(game?.buttons[9]?.pressed?2:0)|(game?.buttons[12]?.pressed?4:0)
+ const pressed=buttons&~previous;previous=buttons
+ if(pressed&1)controls.cruise=!controls.cruise
+ if(pressed&2)el('mini').click()
+ if(pressed&4)dispatchEvent(new KeyboardEvent('keydown',{code:'KeyL'}))
  const hit=(...codes:string[])=>Number(codes.some(k=>down.has(k)))
  controls.turn=steer||hit('KeyD','ArrowRight')-hit('KeyA','ArrowLeft')||(game&&Math.abs(game.axes[0])>.12?game.axes[0]:0)
  controls.throttle=gas||hit('KeyW','ArrowUp')-hit('KeyS','ArrowDown')||((game?.buttons[7]?.value||0)-(game?.buttons[6]?.value||0))
@@ -101,4 +108,3 @@ export function bindBail(){
  el('bail').onpointerdown=e=>{el('bail').setPointerCapture(e.pointerId);bailing=true}
  el('bail').onlostpointercapture=()=>bailing=false
 }
-

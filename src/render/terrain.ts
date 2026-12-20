@@ -47,7 +47,7 @@ export function makeWater(){
  for(const t of [sdf,tint])t.minFilter=t.magFilter=THREE.LinearFilter
  const origin=new THREE.Vector2()
  const material=waterMaterial({sdf,tint,origin,size,amp:.06,sun:new THREE.Vector3(...M.dir).normalize(),sunC:C(M.sun).multiplyScalar(M.sunI/2.7),hemi:C(M.sky).multiplyScalar(M.hemiI/1.75)})
- const mesh=new THREE.Mesh(new THREE.PlaneGeometry(size,size,160,160).rotateX(-Math.PI/2),material)
+ const mesh=new THREE.Mesh(new THREE.PlaneGeometry(size,size,120,120).rotateX(-Math.PI/2),material)
  const half=THREE.DataUtils.toHalfFloat
  const raw:THREE.Color[]=[]
  function center(world:World,x:number,z:number){

@@ -3,6 +3,7 @@ import {World,nearest,clamp,hash} from '../world/world'
 import {CAMERA} from '../tuning'
 import {Combat} from '../sim/combat'
 import {drawCombat} from './combat'
+import {prefs} from '../ui/preferences'
 import {wildlife} from './wildlife'
 import {Sea} from '../sim/sea'
 import {heightAt} from '../sim/waves'
@@ -117,7 +118,7 @@ export class View{
  const batch=this.batch
  batch.begin()
  for(const tile of this.tiles.values())for(const p of tile.props){
- if(this.visible(p.x,p.z))batch.put(p.name,p.x,p.y,p.z,p.ry,p.s)
+ if(this.visible(p.x,p.z))batch.prop(p.name,p.x,p.y,p.z,p.ry,p.s,Math.hypot(p.x-x,p.z-z))
  }
  const p=nearest(x,z),mx=dock.x,mz=dock.z
  if(this.visible(mx,mz,80)){
@@ -144,9 +145,9 @@ export class View{
  if(run.job&&run.stage>0&&['cargo','fish_run','relief'].includes(run.job.type))batch.put('cargo_crate',x,.38,z,yaw)
  U.uSL.value.set(x+Math.sin(yaw)*9,z+Math.cos(yaw)*9,0,run.lamp?1:0)
  this.water.mesh.material.uniforms.uAmp.value=sea.amp
- const y=sea.signal?heightAt(x,z,t,sea.amp):Math.sin(t*2)*.04
+ const y=prefs.reduced?0:sea.signal?heightAt(x,z,t,sea.amp):Math.sin(t*2)*.04
  this.player.position.set(x,y,z)
- this.player.rotation.set(sea.pitch,yaw,sea.heel-b.slip*.018,'YXZ')
+ this.player.rotation.set(prefs.reduced?0:sea.pitch,yaw,prefs.reduced?0:sea.heel-b.slip*.018,'YXZ')
  const speed=Math.abs(b.speed),len=speed*3.6
  this.wake.visible=speed>.3
  this.wake.scale.set(3+speed*.65,1,len)

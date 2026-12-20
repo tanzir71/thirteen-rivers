@@ -57,3 +57,11 @@ Responded to two overlapping launches. Reserve full scaled footprints at spawn a
 The strict build and local production play check passed without console errors.
 
 Next up is the remainder of milestone 7 and collision regression checks in milestone 8.
+
+## 7 · Add the four-part soundtrack, phone controls and offline play
+
+Generated four pairs in the owner's Suno workspace using 40 existing credits and exported one track per mood using four download slots. Added crossfades and seven open recordings, licences, safe areas, landscape guidance, accessible settings, remapping, credits and a PNG share card. The service worker caches the whole map in batches after page load. Settings reports availability. Distant foliage and buildings use three geometric detail levels. Compact phone layouts adapt the supplied screen arrangements to the viewport.
+
+The strict build and local production play check passed without console errors.
+
+Next up is milestone 8, including collision coverage for the reported overlapping launches.

@@ -1,4 +1,8 @@
 import './ui/game.css'
+import {Sound} from './audio/sound'
+import {prefs,apply,codeFor,keyName} from './ui/preferences'
+import {settings,creditScreen,remap} from './ui/settings'
+import {savePNG} from './ui/png'
 import {prepare,setup,draft,changeSetup,yard,ferries} from './ui/fleet'
 import {FLEET,BoatKey} from './tuning'
 import {race,stroke} from './sim/race'
@@ -42,6 +46,10 @@ function renderHUD(){
 }
 bindBail()
 const world=new World(),saves=makeSaves()
+const sound=new Sound()
+Object.assign(prefs,saves.settings())
+apply()
+const savePrefs=()=>saves.saveSettings(prefs)
 let view:View,run:Run,b=boat(0,0),traffic=new Traffic(),active=false,busy=false
 let lag=0,next=0,lastSafe=0,record:Summary
 const timer=new Timer();timer.connect(document)
@@ -51,16 +59,19 @@ const store=autosave(saves,()=>{
  return run
 })
 function play(){
+ sound.init()
+ el('keys').innerHTML='<span class="cap">'+keyName('KeyW')+' '+keyName('KeyS')+'</span> Throttle <span class="cap">'+keyName('KeyA')+' '+keyName('KeyD')+'</span> Steer <span class="cap">'+keyName('ShiftLeft')+'</span> Cruise <span class="cap">'+keyName('KeyM')+'</span> Chart'
  screen('play','');timer.reset();lag=next=0
  filling=undefined;plot();renderHUD()
 }
 function home(){
- active=false;title(!!saves.loadRun(),saves.persistent)
+ sound.mute();active=false;title(!!saves.loadRun(),saves.persistent)
 }
 function pause(){
+ sound.mute()
  store.now()
  sheet('Paused',`<div class="row g12"><img class="px" src="./img/boat_c_${b.key}.png"><span class="t-title">${run.score} points · ${run.boatsLeft} boats</span></div>`+
- row(btn('play','Resume','mustard','play')+btn('home','Save and quit'))+row(btn('chart','Chart')+btn('lamp',run.lamp?'Lamp off':'Lamp on')+(run.cans?btn('useCan','Use can'):''))+
+ row(btn('play','Resume','mustard','play')+btn('settings','Settings')+btn('home','Save and quit'))+row(btn('chart','Chart')+btn('lamp',run.lamp?'Lamp off':'Lamp on')+(run.cans?btn('useCan','Use can'):''))+
  row(btn('gunfire',run.gunfire==='on'?'Border gunfire · On':'Searchlight only'))+row(btn('export','Export')+btn('stop','End run')+(run.job?btn('drop','Drop job'):'')))
 }
 function historyList(){
@@ -71,7 +82,7 @@ function historyList(){
 }
 function share(r:Summary){
  record=r
- screen('share',`<div class="sheet col g12">${card(r)}${row(btn('replay','Replay seed','mustard')+btn('export','Export')+btn('home','Title'))}</div>`)
+ screen('share',`<div class="sheet col g12">${card(r)}${row(btn('png','Save PNG','mustard','download')+btn('replay','Replay seed')+btn('export','Export')+btn('home','Title'))}</div>`)
 }
 function end(){
  const p=nearest(b.x,b.z)
@@ -135,6 +146,13 @@ function use(){
 function action(a:string){
  if(busy)return
  if(a==='home')home()
+ if(a==='back'){if(active)pause();else home()}
+ if(a==='settings')settings(savePrefs)
+ if(a==='credits')creditScreen()
+ if(a==='defaults'){prefs.keys={};savePrefs();remap(savePrefs)}
+ if(a==='remap')remap(savePrefs)
+ if(a==='png')void savePNG(record)
+ if(a==='launch'||a==='resume'||a==='play')sound.init()
  if(a==='pause')pause()
  if(a==='dock')port(run,atlas.sites[run.siteId])
  if(a==='ammo'){run.aboard.rounds+=COMBAT.ammo;run.ammoDock=run.siteId;store.now();action('dock')}
@@ -241,8 +259,8 @@ document.addEventListener('click',e=>{
 })
 addEventListener('keydown',e=>{
  if(e.repeat||busy)return
- if(e.code==='KeyM'&&!hud.hidden)action('chart')
- if(e.code==='KeyL'&&!hud.hidden)run.lamp=!run.lamp
+ if(codeFor(e.code)==='KeyM'&&!hud.hidden)action('chart')
+ if(codeFor(e.code)==='KeyL'&&!hud.hidden)run.lamp=!run.lamp
  if(e.code==='Escape'){
  if(!hud.hidden)pause()
  else if(active&&menu.querySelector('[data-act="resume"]'))action('resume')
@@ -307,6 +325,7 @@ function frame(now:number){
  while(lag>=STEP_S&&!hud.hidden){step();lag-=STEP_S}
  if(hud.hidden)return
  world.stream(b.x,b.z,b.yaw)
+ sound.update(b,run,fight,traffic,sea.rain,distance(nearestDock(atlas,b),b)<100)
  const mood=lighting(run,sea)
  if(view.mood!==mood)view.setMood(mood)
  view.draw(b,traffic,fight,sea,run,nearestDock(atlas,b),lag/STEP_S,run.clockS+lag,delta)
@@ -314,3 +333,7 @@ function frame(now:number){
 }
 document.fonts.load('700 18px "Anek Bangla"').then(home)
 requestAnimationFrame(frame)
+if('serviceWorker' in navigator){
+ addEventListener('load',()=>{setTimeout(()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}),4000)})
+}
+

@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import models from '../../public/models/manifest.json'
 import {propMat,U} from './look'
-import {drawScale} from '../tuning'
+import {simplify} from './detail'
+import {DETAIL,drawScale} from '../tuning'
 const files=Object.fromEntries(models.map(m=>[m.name,m.file]))
 const loader=new GLTFLoader()
 const library=new Map<string,Promise<THREE.Object3D>>()
@@ -60,6 +61,15 @@ export class Batches{
  this.groups.set(name,mesh);this.scene.add(mesh)
  }
  begin(){for(const m of this.groups.values())m.count=0}
+ prop(name:string,x:number,y:number,z:number,ry:number,s:number,d:number){
+ if(d<DETAIL.middleM||!/tree|palm|house|mangrove|town_block/.test(name))return this.put(name,x,y,z,ry,s)
+ const full=this.groups.get(name)
+ if(!full)return this.put(name,x,y,z,ry,s)
+ const far=d>=DETAIL.farM
+ const key=name+(far?'_far':'_mid')
+ if(!this.groups.has(key))this.add(key,simplify(full.geometry,far?DETAIL.farGridM:DETAIL.middleGridM))
+ this.put(key,x,y,z,ry,s)
+ }
  put(name:string,x:number,y:number,z:number,yaw=0,scale=1,sz=scale,pitch=0,roll=0){
  const m=this.groups.get(name)
  if(!m){
@@ -77,4 +87,3 @@ export class Batches{
 }
   export const wakeMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: U, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u; uniform float uTime; uniform vec3 uTint; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     void main(){ float x=abs(u.x-.5)*2.; float e=smoothstep(.16,.0,abs(x-(.16+.8*u.y)))*(1.-u.y); float m=smoothstep(.22+.25*u.y,.0,x)*pow(1.-u.y,1.6)*step(.42,vn(vec2(u.x*9.,u.y*16.-uTime*2.)))*.8; float a=max(e*step(.30,vn(vec2(u.x*14.,u.y*22.-uTime))),m); gl_FragColor=vec4(vec3(.96,.98,.95)*uTint,a*.72); }` });
-

@@ -22,6 +22,7 @@ export function title(saved:boolean,persistent:boolean){
  ${saved?btn('resume','Resume','mustard','play'):''}
  ${btn('new','New run',saved?'plain':'mustard',saved?undefined:'play')}
  ${btn('history','Past runs','plain')}
+ ${btn('settings','Settings','plain')}
  </div><span class="abs mut" id="credit">Map data: OpenStreetMap contributors, EC JRC/Google, ESA WorldCover</span>`)
 }
 export function card(r:Summary){
